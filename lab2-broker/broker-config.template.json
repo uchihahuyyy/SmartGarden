@@ -1,0 +1,130 @@
+{
+  "project": "Smart Garden v2.0 - Lab 2 MQTT Broker Configuration",
+  "provider": "EMQX Cloud Serverless",
+  "deployment": {
+    "name": "smart-garden-broker",
+    "region": "ap-southeast-1 (Singapore)",
+    "host": "t11da10f.ala.asia-southeast1.emqxsl.com",
+    "tlsRequired": true,
+    "allowAnonymous": false
+  },
+  "ports": {
+    "mqtts_tls": {
+      "port": 8883,
+      "protocol": "mqtts",
+      "usedBy": ["ESP32 (Wokwi)", "MQTTX", "MQTT Explorer"]
+    },
+    "wss_tls": {
+      "port": 8084,
+      "protocol": "wss",
+      "path": "/mqtt",
+      "note": "HiveMQ Cloud su dung cong 8884 cho WSS; EMQX Cloud Serverless su dung cong 8084 cho WSS",
+      "usedBy": ["React Native Mobile App", "MQTTX WebSocket"]
+    },
+    "disabledInsecurePorts": [1883, 8083]
+  },
+  "authentication": [
+    {
+      "username": "esp32",
+      "password": "<SET_IN_EMQX_CONSOLE>",
+      "role": "IoT Edge Device (Wokwi ESP32)"
+    },
+    {
+      "username": "mobile_app",
+      "password": "<SET_IN_EMQX_CONSOLE>",
+      "role": "React Native Mobile Application"
+    }
+  ],
+  "topicContract": {
+    "telemetry_esp32_to_app": {
+      "qos": 0,
+      "retain": false,
+      "topics": [
+        "smartgarden/temperature",
+        "smartgarden/humidity",
+        "smartgarden/soil",
+        "smartgarden/water_level",
+        "smartgarden/light"
+      ]
+    },
+    "state_esp32_to_app": {
+      "qos": 0,
+      "retain": true,
+      "note": "PubSubClient publish QoS 0 voi co retain=true",
+      "topics": [
+        "smartgarden/pump/state",
+        "smartgarden/growlight/state",
+        "smartgarden/roof/state",
+        "smartgarden/mode/state"
+      ]
+    },
+    "presence_lwt_esp32_to_app": {
+      "topic": "smartgarden/status",
+      "onlinePayload": "ONLINE",
+      "lwtOfflinePayload": "OFFLINE",
+      "lwtQos": 1,
+      "retain": true
+    },
+    "control_app_to_esp32": {
+      "publishQos": 1,
+      "subscribeQos": 1,
+      "retain": false,
+      "topics": [
+        "smartgarden/pump/set",
+        "smartgarden/growlight/set",
+        "smartgarden/mode/set",
+        "smartgarden/threshold/soil"
+      ]
+    }
+  },
+  "aclEvaluationMode": "top-to-bottom-whitelist",
+  "aclRules": {
+    "esp32": {
+      "allowPublish": [
+        "smartgarden/temperature",
+        "smartgarden/humidity",
+        "smartgarden/soil",
+        "smartgarden/water_level",
+        "smartgarden/light",
+        "smartgarden/pump/state",
+        "smartgarden/growlight/state",
+        "smartgarden/roof/state",
+        "smartgarden/mode/state",
+        "smartgarden/status"
+      ],
+      "allowSubscribe": [
+        "smartgarden/pump/set",
+        "smartgarden/growlight/set",
+        "smartgarden/mode/set",
+        "smartgarden/threshold/soil"
+      ]
+    },
+    "mobile_app": {
+      "allowSubscribe": [
+        "smartgarden/temperature",
+        "smartgarden/humidity",
+        "smartgarden/soil",
+        "smartgarden/water_level",
+        "smartgarden/light",
+        "smartgarden/pump/state",
+        "smartgarden/growlight/state",
+        "smartgarden/roof/state",
+        "smartgarden/mode/state",
+        "smartgarden/status"
+      ],
+      "allowPublish": [
+        "smartgarden/pump/set",
+        "smartgarden/growlight/set",
+        "smartgarden/mode/set",
+        "smartgarden/threshold/soil"
+      ]
+    },
+    "allUsersFallback": [
+      {
+        "action": "pubsub",
+        "permission": "deny",
+        "topic": "#"
+      }
+    ]
+  }
+}

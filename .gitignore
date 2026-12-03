@@ -1,0 +1,18 @@
+# OS & Temp
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*.docx
+*.tmp
+*.log
+
+# Node / Expo
+node_modules/
+.expo/
+.expo-verify-dist/
+dist/
+web-build/
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.env*.local

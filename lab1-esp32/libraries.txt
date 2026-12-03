@@ -1,0 +1,9 @@
+# Wokwi Library List (Smart Garden v2.0 OOP)
+# See https://docs.wokwi.com/guides/libraries
+
+DHT sensor library
+Adafruit Unified Sensor
+Adafruit GFX Library
+Adafruit SSD1306
+ESP32Servo
+PubSubClient
