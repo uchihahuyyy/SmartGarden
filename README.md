@@ -153,7 +153,7 @@ SmartGarden/
 2. Cập nhật tab `diagram.json` từ [lab1-esp32/diagram.json](lab1-esp32/diagram.json) và `libraries.txt` từ [lab1-esp32/libraries.txt](lab1-esp32/libraries.txt).
 3. Tạo lần lượt **6 tab file `.h`** trên Wokwi (`Config.h`, `SensorManager.h`, `ActuatorManager.h`, `DisplayManager.h`, `MqttManager.h`, `SmartGardenController.h`) và copy nội dung từ `lab1-esp32/`.
 4. Dán nội dung [lab1-esp32/sketch.ino](lab1-esp32/sketch.ino) vào tab `sketch.ino`.
-5. Nếu dùng Broker mới, cập nhật `MQTT_HOST`, `MQTT_USER`, `MQTT_PASSWORD` trong `Config.h`.
+5. File [lab1-esp32/Config.h](lab1-esp32/Config.h) đã điền sẵn thông số Broker hiện tại (`MQTT_HOST = "t11da10f.ala.asia-southeast1.emqxsl.com"`, `MQTT_PORT = 8883`, `MQTT_USER = "esp32"`, `MQTT_PASSWORD = "esp32"`). Chỉ cần sửa lại các dòng này trong `Config.h` nếu bạn tạo Deployment EMQX mới.
 6. Nhấn **Start Simulation** và quan sát Serial Monitor hiện `[MQTT] EMQX MQTT CONNECTED!`.
 
 ### Bước 3: Cài đặt & chạy App React Native (Expo)
@@ -167,7 +167,7 @@ npx expo start
 
 - **Chạy trên điện thoại Android:** Mở **Expo Go** $\rightarrow$ quét mã QR hiện trên terminal *(điện thoại và máy tính dùng chung WiFi; nếu khác mạng có thể chạy `npx expo start --tunnel`)*.
 - **Chạy trên trình duyệt Web:** Nhấn phím **`w`** trong terminal sau khi `npx expo start` chạy, hoặc chạy `npx expo start --web`.
-- Nếu đổi Broker khác, sửa thông số `MQTT_BROKER_CONFIG` trong `lab3-mobile-app/src/constants/mqttConfig.js`.
+- File [lab3-mobile-app/src/constants/mqttConfig.js](lab3-mobile-app/src/constants/mqttConfig.js) đã điền sẵn `MQTT_BROKER_CONFIG` (`host: "t11da10f.ala.asia-southeast1.emqxsl.com"`, `port: 8084`, `path: "/mqtt"`, `username: "mobile_app"`, `password: "mobile_app"`). Chỉ sửa lại khi bạn đổi sang Broker mới.
 
 ---
 
