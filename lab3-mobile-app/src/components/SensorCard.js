@@ -10,7 +10,9 @@ export default function SensorCard({
   value,
   unit,
   badgeText,
-  badgeType = 'normal', // 'normal' | 'warning' | 'danger' | 'info'
+  badgeType = 'normal',
+  progressPercent = null, // 0..100 cho thanh do truc quan
+  markerPercent = null,   // vach nguong tham chieu tren thanh do
   fullWidth = false,
 }) {
   const displayValue =
@@ -23,11 +25,16 @@ export default function SensorCard({
     info: { bg: COLORS.infoBg, text: COLORS.info },
   }[badgeType] || { bg: COLORS.surfaceMuted, text: COLORS.textSecondary };
 
+  const clampedProgress =
+    progressPercent === null || progressPercent === undefined
+      ? 0
+      : Math.max(0, Math.min(100, progressPercent));
+
   return (
     <View style={[styles.card, fullWidth && styles.cardFull]}>
       <View style={styles.topRow}>
-        <View style={[styles.iconBox, { backgroundColor: `${iconColor}18` }]}>
-          <Ionicons name={iconName} size={20} color={iconColor} />
+        <View style={[styles.iconBox, { backgroundColor: `${iconColor}1A` }]}>
+          <Ionicons name={iconName} size={18} color={iconColor} />
         </View>
         {badgeText ? (
           <View style={[styles.badge, { backgroundColor: badgeColors.bg }]}>
@@ -38,12 +45,35 @@ export default function SensorCard({
         ) : null}
       </View>
 
-      <View style={fullWidth ? styles.fullBottomRow : null}>
-        <Text style={styles.label}>{label}</Text>
-        <View style={styles.valueRow}>
-          <Text style={styles.value}>{displayValue}</Text>
-          <Text style={styles.unit}>{unit}</Text>
+      <View style={fullWidth ? styles.fullRow : null}>
+        <View>
+          <Text style={styles.label}>{label}</Text>
+          <View style={styles.valueRow}>
+            <Text style={styles.value}>{displayValue}</Text>
+            <Text style={styles.unit}>{unit}</Text>
+          </View>
         </View>
+
+        {progressPercent !== null ? (
+          <View style={[styles.barWrap, fullWidth && styles.barWrapFull]}>
+            <View style={styles.barTrack}>
+              <View
+                style={[
+                  styles.barFill,
+                  { width: `${clampedProgress}%`, backgroundColor: iconColor },
+                ]}
+              />
+              {markerPercent !== null ? (
+                <View
+                  style={[
+                    styles.markerTick,
+                    { left: `${Math.max(0, Math.min(98, markerPercent))}%` },
+                  ]}
+                />
+              ) : null}
+            </View>
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -51,7 +81,7 @@ export default function SensorCard({
 
 const styles = StyleSheet.create({
   card: {
-    width: '48.5%',
+    width: '48.6%',
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
     padding: SPACING.md,
@@ -68,15 +98,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: SPACING.sm,
   },
-  fullBottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: RADIUS.md,
+    width: 34,
+    height: 34,
+    borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -89,6 +114,12 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
   },
+  fullRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.md,
+  },
   label: {
     fontSize: 12,
     color: COLORS.textSecondary,
@@ -97,17 +128,44 @@ const styles = StyleSheet.create({
   valueRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    marginTop: 4,
+    marginTop: 3,
     gap: 3,
   },
   value: {
-    fontSize: 24,
+    fontSize: 25,
     fontWeight: '800',
     color: COLORS.textPrimary,
+    letterSpacing: -0.5,
   },
   unit: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.textSecondary,
+  },
+  barWrap: {
+    marginTop: SPACING.sm,
+  },
+  barWrapFull: {
+    flex: 1,
+    marginTop: 0,
+  },
+  barTrack: {
+    height: 7,
+    backgroundColor: COLORS.surfaceMuted,
+    borderRadius: RADIUS.pill,
+    overflow: 'visible',
+    position: 'relative',
+  },
+  barFill: {
+    height: '100%',
+    borderRadius: RADIUS.pill,
+  },
+  markerTick: {
+    position: 'absolute',
+    top: -2,
+    width: 2.5,
+    height: 11,
+    borderRadius: 2,
+    backgroundColor: COLORS.textPrimary,
   },
 });

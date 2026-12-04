@@ -11,13 +11,15 @@ export default function WaterAlertBanner({ waterLevel, visible }) {
 
   return (
     <View style={styles.banner}>
-      <Ionicons name="warning" size={22} color={COLORS.danger} />
+      <View style={styles.iconBox}>
+        <Ionicons name="warning" size={20} color="#FFFFFF" />
+      </View>
       <View style={styles.textWrap}>
         <Text style={styles.title}>
           KHÓA AN TOÀN BƠM ({waterLevel}% ≤ {GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT}%)
         </Text>
         <Text style={styles.desc}>
-          Bồn nước sắp cạn. ActuatorManager đã tự động ngắt Relay và khóa bật bơm ở cả AUTO & MANUAL.
+          Bồn nước sắp cạn. Hệ thống đã tự động ngắt Relay và khóa bật bơm ở cả AUTO & MANUAL.
         </Text>
       </View>
     </View>
@@ -30,11 +32,19 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: SPACING.sm,
     backgroundColor: COLORS.dangerBg,
-    borderWidth: 1,
-    borderColor: '#FCA5A5',
-    borderRadius: RADIUS.md,
+    borderWidth: 1.5,
+    borderColor: '#F87171',
+    borderRadius: RADIUS.lg,
     padding: SPACING.md,
     marginBottom: SPACING.md,
+  },
+  iconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: COLORS.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   textWrap: {
     flex: 1,
@@ -46,7 +56,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   desc: {
-    color: '#991B1B',
+    color: '#881313',
     fontSize: 12,
     lineHeight: 17,
   },

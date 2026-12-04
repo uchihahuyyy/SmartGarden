@@ -15,10 +15,11 @@ import { mqttClientService } from '../services/MqttClientService';
 import ConnectionBanner from '../components/ConnectionBanner';
 
 const DIR_BADGE = {
-  SUB: { bg: COLORS.infoBg, text: COLORS.info },
-  PUB: { bg: COLORS.successBg, text: COLORS.success },
-  SYS: { bg: COLORS.surfaceMuted, text: COLORS.textSecondary },
-  ERR: { bg: COLORS.dangerBg, text: COLORS.danger },
+  SUB: { bg: 'rgba(56, 189, 248, 0.16)', text: '#38BDF8' },
+  PUB: { bg: 'rgba(110, 231, 183, 0.16)', text: '#6EE7B7' },
+  DEMO: { bg: 'rgba(251, 191, 36, 0.18)', text: '#FBBF24' },
+  SYS: { bg: 'rgba(148, 163, 184, 0.16)', text: '#CBD5E1' },
+  ERR: { bg: 'rgba(248, 113, 113, 0.2)', text: '#F87171' },
 };
 
 export default function ConnectionScreen() {
@@ -36,10 +37,14 @@ export default function ConnectionScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.headerTitle}>Kết nối & Nhật ký MQTT</Text>
-        <Text style={styles.headerSub}>
-          Theo dõi kết nối EMQX Cloud WSS và Live Log thời gian thực
-        </Text>
+        {/* Canopy Header */}
+        <View style={styles.heroHeader}>
+          <Text style={styles.heroEyebrow}>NETWORK & DIAGNOSTICS</Text>
+          <Text style={styles.heroTitle}>Hệ thống & Nhật ký MQTT</Text>
+          <Text style={styles.heroSub}>
+            Giám sát kết nối EMQX Cloud WSS và gói tin thời gian thực
+          </Text>
+        </View>
 
         <ConnectionBanner
           status={garden.connectionStatus}
@@ -112,11 +117,15 @@ export default function ConnectionScreen() {
           </View>
         </View>
 
-        <View style={styles.card}>
+        {/* Terminal Dark Log Card */}
+        <View style={styles.terminalCard}>
           <View style={styles.logHeader}>
-            <Text style={styles.cardTitle}>
-              Nhật ký gói tin ({garden.logs.length})
-            </Text>
+            <View style={styles.logTitleRow}>
+              <Ionicons name="terminal-outline" size={17} color={COLORS.mint} />
+              <Text style={styles.terminalTitle}>
+                LIVE MQTT CONSOLE ({garden.logs.length})
+              </Text>
+            </View>
             <TouchableOpacity
               onPress={() => mqttClientService.clearLogs()}
               style={styles.clearBtn}
@@ -186,18 +195,30 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: SPACING.md,
-    paddingBottom: SPACING.xl,
+    paddingBottom: 105,
   },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: COLORS.primaryDark,
-  },
-  headerSub: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    marginTop: 2,
+  heroHeader: {
+    backgroundColor: COLORS.canopy,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.lg,
     marginBottom: SPACING.md,
+  },
+  heroEyebrow: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 1.1,
+    color: COLORS.mint,
+    marginBottom: 4,
+  },
+  heroTitle: {
+    fontSize: 21,
+    fontWeight: '800',
+    color: COLORS.textOnDark,
+  },
+  heroSub: {
+    fontSize: 12.5,
+    color: COLORS.textOnDarkMuted,
+    marginTop: 4,
   },
   card: {
     backgroundColor: COLORS.surface,
@@ -208,7 +229,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   cardTitle: {
-    fontSize: 16,
+    fontSize: 15.5,
     fontWeight: '800',
     color: COLORS.textPrimary,
     marginBottom: SPACING.xs,
@@ -268,7 +289,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
   },
   btnPrimary: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.canopy,
   },
   btnPrimaryText: {
     color: '#FFFFFF',
@@ -288,33 +309,51 @@ const styles = StyleSheet.create({
   btnDisabled: {
     opacity: 0.45,
   },
+  terminalCard: {
+    backgroundColor: COLORS.terminalBg,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.terminalBorder,
+  },
   logHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: SPACING.sm,
   },
+  logTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  terminalTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    color: COLORS.textOnDark,
+  },
   clearBtn: {
     paddingHorizontal: 10,
     paddingVertical: 5,
-    backgroundColor: COLORS.surfaceMuted,
+    backgroundColor: '#1E2D27',
     borderRadius: RADIUS.sm,
   },
   clearBtnText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
-    color: COLORS.textSecondary,
+    color: COLORS.textOnDarkMuted,
   },
   emptyText: {
     fontSize: 13,
-    color: COLORS.textMuted,
+    color: COLORS.textOnDarkMuted,
     textAlign: 'center',
     paddingVertical: SPACING.md,
   },
   logItem: {
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    borderTopColor: '#1E2D27',
   },
   logTop: {
     flexDirection: 'row',
@@ -340,25 +379,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.warningBg,
+    backgroundColor: 'rgba(251, 191, 36, 0.16)',
   },
   metaText: {
     fontSize: 10,
     fontWeight: '700',
-    color: COLORS.warning,
+    color: '#FBBF24',
   },
   logTime: {
     fontSize: 11,
-    color: COLORS.textMuted,
+    color: COLORS.textOnDarkMuted,
   },
   logTopic: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.textPrimary,
+    color: COLORS.mintSoft,
   },
   logPayload: {
     fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 1,
+    color: '#E2E8F0',
+    marginTop: 2,
   },
 });

@@ -1,26 +1,50 @@
+// Bang mau Botanical Greenhouse Studio (Warm Linen + Deep Forest Canopy)
+
 export const COLORS = {
-  primary: '#1B6B4A',
-  primaryDark: '#124B33',
-  primaryLight: '#E7F3ED',
-  accent: '#2E8B57',
+  // Brand & Canopy
+  canopy: '#0E2920',
+  canopyElevated: '#163B2E',
+  canopyBorder: '#245242',
+  mint: '#6EE7B7',
+  mintSoft: '#A7F3D0',
 
-  background: '#F4F7F5',
-  surface: '#FFFFFF',
-  surfaceMuted: '#EDF2EF',
-  border: '#DCE5DF',
+  primary: '#1E6F50',
+  primaryDark: '#124632',
+  primaryLight: '#E3F2EB',
 
-  textPrimary: '#16241D',
-  textSecondary: '#52655B',
-  textMuted: '#7E9086',
+  // Warm Paper Surfaces
+  background: '#F5F2EA',
+  surface: '#FFFDF8',
+  surfaceMuted: '#ECE7DA',
+  border: '#E2DCCB',
 
-  success: '#16A34A',
+  // Typography
+  textPrimary: '#12211A',
+  textSecondary: '#4E6157',
+  textMuted: '#7E8E85',
+  textOnDark: '#F8F6F0',
+  textOnDarkMuted: '#A7BFB4',
+
+  // Semantic Accents
+  success: '#15803D',
   successBg: '#DCFCE7',
-  warning: '#D97706',
+  warning: '#C26D0A',
   warningBg: '#FEF3C7',
-  danger: '#DC2626',
+  danger: '#C81E1E',
   dangerBg: '#FEE2E2',
-  info: '#0284C7',
-  infoBg: '#E0F2FE',
+  info: '#0E7490',
+  infoBg: '#CFFAFE',
+
+  // Sensor Palette
+  temp: '#D95D39',
+  humidity: '#0E7490',
+  soil: '#2D6A4F',
+  water: '#1D4ED8',
+  light: '#D97706',
+
+  // Terminal Log Dark Card
+  terminalBg: '#111C18',
+  terminalBorder: '#20332C',
 };
 
 export const SPACING = {
@@ -32,8 +56,9 @@ export const SPACING = {
 };
 
 export const RADIUS = {
-  sm: 8,
-  md: 12,
-  lg: 16,
+  sm: 10,
+  md: 14,
+  lg: 20,
+  xl: 26,
   pill: 999,
 };

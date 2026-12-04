@@ -75,16 +75,17 @@ Toàn bộ firmware được tách thành **6 lớp OOP độc lập** (header-o
 - **Hysteresis Mái che nắng (luôn tự động bảo vệ):** Đóng `90°` (`CLOSED`) khi `temp >= 32.0°C`, mở `0°` (`OPEN`) khi `temp <= 30.0°C` (vùng trễ `2°C` chống rung Servo).
 - **Hysteresis Đèn quang hợp (chế độ `AUTO`):** Tự bật khi `light < 30%`, tự tắt khi `light >= 45%`; khi chuyển sang `MANUAL` có thể bật/tắt thủ công qua `smartgarden/growlight/set`.
 
-### 2.5. Kiến trúc Hybrid OOP cho App React Native (`lab3-mobile-app/`)
+### 2.5. Kiến trúc Hybrid OOP & Giao diện *Botanical Studio* (`lab3-mobile-app/`)
 - **Tầng Model OOP (`src/models/`):**
-  - `GardenState.js`: Đóng gói 5 cảm biến, 4 trạng thái thiết bị/chế độ, trạng thái kết nối WSS và các getter nghiệp vụ (`isWaterCritical`, `isAutoMode`, `canControlDevice`, `canTogglePump`, `canToggleGrowlight`).
+  - `GardenState.js`: Đóng gói 5 cảm biến, 4 trạng thái thiết bị/chế độ, `demoMode`, `activeEvent` và các getter nghiệp vụ (`isWaterCritical`, `isAutoMode`, `canControlDevice`, `canTogglePump`, `canToggleGrowlight`).
   - `ThresholdPolicy.js`: Đóng gói quy tắc validation ngưỡng độ ẩm đất `0–100%` (chặn rỗng, chữ, số âm, số thập phân, `> 100`) và tính ngưỡng tắt Hysteresis `min(threshold + 15, 100)`.
+  - `DemoSimulator.js`: Mô phỏng logic `AUTO`, Hysteresis và khóa an toàn ngay trên App với 5 kịch bản nhanh và các nút tăng/giảm `-` / `+` để demo mượt mà khi thuyết trình.
 - **Tầng Service OOP (`src/services/`):**
-  - `MqttClientService.js`: Singleton dùng `paho-mqtt` (JS thuần tương thích **Expo Go** & **Web**) kết nối `wss://.../mqtt:8084`, tự động reconnect mỗi `5s`, subscribe 10 topic, publish lệnh `QoS 1`, lưu Live Log tối đa 80 bản tin.
-- **3 màn hình Bottom Tab (`src/screens/`):**
-  - **`HomeScreen.js`**: Giám sát 5 cảm biến thời gian thực (có badge trạng thái & vùng trễ Hysteresis), cảnh báo đỏ khi `water_level <= 15%`, chuyển `AUTO`/`MANUAL`, điều khiển Bơm & Đèn đồng bộ 2 chiều qua `.../state`, hiển thị trạng thái Mái che; khóa nút khi mất kết nối Broker, khi ở `AUTO` hoặc khi cạn nước.
-  - **`SettingsScreen.js`**: Nhập ngưỡng độ ẩm đất `0–100%` qua `ThresholdPolicy`, chọn nhanh (`20%`, `30%`, `45%`, `60%`), xem trước dải Hysteresis bật/tắt bơm.
-  - **`ConnectionScreen.js`**: Hiển thị thông số WSS, nút **Kết nối lại** / **Ngắt kết nối**, công tắc **Tự động kết nối lại** và **Live Log** (`SUB`/`PUB`/`SYS`/`ERR`).
+  - `MqttClientService.js`: Singleton dùng `paho-mqtt` (JS thuần tương thích **Expo Go** & **Web**) kết nối `wss://.../mqtt:8084`, tự động reconnect mỗi `5s`, subscribe 10 topic, publish lệnh `QoS 1`, phát sự kiện Popup khi thiết bị kích hoạt và lưu Live Log tối đa 80 bản tin.
+- **3 màn hình Bottom Tab (`src/screens/`) & Popup tự động:**
+  - **`HomeScreen.js`**: Hero Canopy tối màu tích hợp công tắc **Chế độ Demo**, Segmented `AUTO`/`MANUAL`, lưới 5 thẻ cảm biến kèm thanh đo ngưỡng trực quan, nút gạt thiết bị dạng Pill `BẬT`/`TẮT` và **Popup Modal (`EventPopupModal`)** tự bật thông báo khi Bơm/Đèn/Mái che kích hoạt hoặc khóa nước `<= 15%`.
+  - **`SettingsScreen.js`**: Biểu đồ trực quan 3 vùng Hysteresis (Bật / Vùng trễ / Tắt), nhập ngưỡng độ ẩm đất `0–100%` qua `ThresholdPolicy` và chọn nhanh (`20%`, `30%`, `45%`, `60%`).
+  - **`ConnectionScreen.js`**: Thông số WSS, nút **Kết nối lại** / **Ngắt kết nối**, công tắc **Tự động kết nối lại** và **Live MQTT Console** nền tối (`SUB`/`PUB`/`DEMO`/`SYS`/`ERR`).
 
 ---
 
@@ -123,13 +124,16 @@ SmartGarden/
         │   ├── mqttConfig.js
         │   └── theme.js
         ├── models/
+        │   ├── DemoSimulator.js
         │   ├── GardenState.js
         │   └── ThresholdPolicy.js
         ├── services/
         │   └── MqttClientService.js
         ├── components/
         │   ├── ConnectionBanner.js
+        │   ├── DemoControlPanel.js
         │   ├── DeviceControlCard.js
+        │   ├── EventPopupModal.js
         │   ├── SensorCard.js
         │   └── WaterAlertBanner.js
         └── screens/
@@ -144,7 +148,7 @@ SmartGarden/
 
 ### Bước 1: Cấu hình Cloud MQTT Broker (EMQX Cloud Serverless)
 1. Đăng nhập **EMQX Cloud** $\rightarrow$ tạo Deployment gói **Serverless** (khuyến nghị Region **Singapore `ap-southeast-1`**).
-2. Tại **Access Control $\rightarrow$ Client Authentication**, tạo 2 tài khoản riêng: `esp32` và `mobile_app`.
+2. Tại **Access Control $\rightarrow$ Client Authentication**, tạo 2 tài khoản riêng: `esp32` (mật khẩu `esp32`) và `mobile_app` (mật khẩu `mobile_app`).
 3. Tại **Access Control $\rightarrow$ Authorization (ACL)**, nhập **28 rule `Allow`** theo bảng trong [lab2-broker/README.md](lab2-broker/README.md) và đặt rule **`All Users | Publish & Subscribe | Deny | #`** ở dòng cuối cùng.
 4. Kiểm tra lại cấu hình mẫu trong [lab2-broker/broker-config.template.json](lab2-broker/broker-config.template.json).
 
@@ -153,7 +157,7 @@ SmartGarden/
 2. Cập nhật tab `diagram.json` từ [lab1-esp32/diagram.json](lab1-esp32/diagram.json) và `libraries.txt` từ [lab1-esp32/libraries.txt](lab1-esp32/libraries.txt).
 3. Tạo lần lượt **6 tab file `.h`** trên Wokwi (`Config.h`, `SensorManager.h`, `ActuatorManager.h`, `DisplayManager.h`, `MqttManager.h`, `SmartGardenController.h`) và copy nội dung từ `lab1-esp32/`.
 4. Dán nội dung [lab1-esp32/sketch.ino](lab1-esp32/sketch.ino) vào tab `sketch.ino`.
-5. File [lab1-esp32/Config.h](lab1-esp32/Config.h) đã điền sẵn thông số Broker hiện tại (`MQTT_HOST = "t11da10f.ala.asia-southeast1.emqxsl.com"`, `MQTT_PORT = 8883`, `MQTT_USER = "esp32"`, `MQTT_PASSWORD = "esp32"`). Chỉ cần sửa lại các dòng này trong `Config.h` nếu bạn tạo Deployment EMQX mới.
+5. File [lab1-esp32/Config.h](lab1-esp32/Config.h) đã điền sẵn thông số tài khoản ESP32 (`MQTT_HOST = "t11da10f.ala.asia-southeast1.emqxsl.com"`, `MQTT_PORT = 8883`, `MQTT_USER = "esp32"`, `MQTT_PASSWORD = "esp32"`), còn tài khoản App (`username: "mobile_app"`, `password: "mobile_app"`, WSS `:8084/mqtt`) đã điền sẵn tại [lab3-mobile-app/src/constants/mqttConfig.js](lab3-mobile-app/src/constants/mqttConfig.js). Chỉ cần sửa lại nếu bạn tạo Deployment EMQX mới.
 6. Nhấn **Start Simulation** và quan sát Serial Monitor hiện `[MQTT] EMQX MQTT CONNECTED!`.
 
 ### Bước 3: Cài đặt & chạy App React Native (Expo)

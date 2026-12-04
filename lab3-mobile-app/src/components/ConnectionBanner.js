@@ -40,7 +40,7 @@ export default function ConnectionBanner({
   return (
     <View style={[styles.container, { backgroundColor: cfg.bg }]}>
       <View style={styles.leftRow}>
-        <Ionicons name={cfg.icon} size={20} color={cfg.color} />
+        <Ionicons name={cfg.icon} size={19} color={cfg.color} />
         <View style={styles.textWrap}>
           <Text style={[styles.title, { color: cfg.color }]}>{cfg.label}</Text>
           {status === 'reconnecting' && reconnectAttempts > 0 ? (
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     borderRadius: RADIUS.md,
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.md,
     gap: SPACING.xs,
   },
   leftRow: {

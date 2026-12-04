@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SPACING } from '../constants/theme';
 
@@ -15,18 +15,26 @@ export default function DeviceControlCard({
   onToggle,
 }) {
   return (
-    <View style={[styles.card, disabled && styles.cardDisabled]}>
+    <View
+      style={[
+        styles.card,
+        isActive && styles.cardActive,
+        disabled && styles.cardDisabled,
+      ]}
+    >
       <View style={styles.leftRow}>
         <View
           style={[
             styles.iconWrap,
-            { backgroundColor: isActive ? COLORS.primaryLight : COLORS.surfaceMuted },
+            {
+              backgroundColor: isActive ? COLORS.canopy : COLORS.surfaceMuted,
+            },
           ]}
         >
           <Ionicons
             name={iconName}
-            size={22}
-            color={isActive ? COLORS.primary : COLORS.textMuted}
+            size={21}
+            color={isActive ? COLORS.mint : COLORS.textMuted}
           />
         </View>
 
@@ -36,7 +44,11 @@ export default function DeviceControlCard({
             <View
               style={[
                 styles.statePill,
-                { backgroundColor: isActive ? COLORS.successBg : COLORS.surfaceMuted },
+                {
+                  backgroundColor: isActive
+                    ? COLORS.successBg
+                    : COLORS.surfaceMuted,
+                },
               ]}
             >
               <Text
@@ -58,16 +70,34 @@ export default function DeviceControlCard({
       </View>
 
       {isInteractive ? (
-        <Switch
-          value={isActive}
-          onValueChange={onToggle}
+        <TouchableOpacity
+          onPress={() => onToggle(!isActive)}
           disabled={disabled}
-          trackColor={{ false: '#CBD5E1', true: '#86EFAC' }}
-          thumbColor={isActive ? COLORS.primary : '#F8FAFC'}
-        />
+          activeOpacity={0.8}
+          style={[
+            styles.actionPill,
+            isActive ? styles.actionPillOn : styles.actionPillOff,
+            disabled && styles.actionPillDisabled,
+          ]}
+        >
+          <Ionicons
+            name="power"
+            size={15}
+            color={isActive ? '#FFFFFF' : COLORS.textPrimary}
+          />
+          <Text
+            style={[
+              styles.actionPillText,
+              { color: isActive ? '#FFFFFF' : COLORS.textPrimary },
+            ]}
+          >
+            {isActive ? 'TẮT' : 'BẬT'}
+          </Text>
+        </TouchableOpacity>
       ) : (
         <View style={styles.autoTag}>
-          <Text style={styles.autoTagText}>TỰ ĐỘNG</Text>
+          <Ionicons name="sparkles" size={11} color={COLORS.info} />
+          <Text style={styles.autoTagText}>AUTO</Text>
         </View>
       )}
     </View>
@@ -86,8 +116,12 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     marginBottom: SPACING.sm,
   },
+  cardActive: {
+    borderColor: '#A7D7C0',
+    backgroundColor: '#F3FAF6',
+  },
   cardDisabled: {
-    opacity: 0.72,
+    opacity: 0.78,
   },
   leftRow: {
     flexDirection: 'row',
@@ -123,7 +157,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill,
   },
   stateText: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '800',
   },
   subtitle: {
@@ -137,10 +171,37 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 4,
   },
+  actionPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+  },
+  actionPillOn: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  actionPillOff: {
+    backgroundColor: COLORS.surfaceMuted,
+    borderColor: COLORS.border,
+  },
+  actionPillDisabled: {
+    opacity: 0.45,
+  },
+  actionPillText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
   autoTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: COLORS.infoBg,
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderRadius: RADIUS.pill,
   },
   autoTagText: {

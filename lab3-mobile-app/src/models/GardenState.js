@@ -2,21 +2,25 @@ import { GARDEN_LIMITS } from '../constants/mqttConfig';
 import { defaultThresholdPolicy } from './ThresholdPolicy';
 
 /**
- * GardenState - Lop OOP dong goi toan bo trang thai cam bien, thiet bi,
- * trang thai ESP32 (LWT) va cac quy tac nghiep vu an toan.
+ * GardenState - Lop OOP dong goi trang thai cam bien, thiet bi,
+ * che do Demo Simulator, popup su kien va cac quy tac an toan.
  */
 export class GardenState {
   constructor(initial = {}) {
-    this.connectionStatus = initial.connectionStatus ?? 'disconnected'; // 'connecting' | 'connected' | 'reconnecting' | 'disconnected'
+    this.connectionStatus = initial.connectionStatus ?? 'disconnected';
     this.isConnected = initial.isConnected ?? false;
     this.autoReconnect = initial.autoReconnect ?? true;
     this.reconnectAttempts = initial.reconnectAttempts ?? 0;
     this.lastError = initial.lastError ?? null;
     this.clientId = initial.clientId ?? '';
     this.lastUpdatedAt = initial.lastUpdatedAt ?? null;
-
-    // Trang thai ket noi cua ESP32 tu topic LWT smartgarden/status ('ONLINE' | 'OFFLINE' | 'UNKNOWN')
     this.deviceStatus = initial.deviceStatus ?? 'UNKNOWN';
+
+    // Che do Demo truc tiep tren App (cho phep tang/giam thong so tai cho)
+    this.demoMode = initial.demoMode ?? false;
+
+    // Popup thong bao moi nhat khi thiet bi kich hoat / canh bao an toan
+    this.activeEvent = initial.activeEvent ?? null;
 
     this.telemetry = {
       temperature: initial.telemetry?.temperature ?? null,
@@ -38,10 +42,6 @@ export class GardenState {
     this.logs = initial.logs ?? [];
   }
 
-  get isDeviceOnline() {
-    return this.deviceStatus === 'ONLINE';
-  }
-
   get isWaterCritical() {
     return (
       this.telemetry.waterLevel !== null &&
@@ -54,8 +54,8 @@ export class GardenState {
   }
 
   get canControlDevice() {
-    // Chi khoa dieu khien khi chinh App mat ket noi Broker WSS
-    return this.isConnected;
+    // Cho phep thao tac khi ket noi Broker WSS HOAC khi dang bat Che do Demo
+    return this.isConnected || this.demoMode;
   }
 
   get canTogglePump() {
@@ -67,7 +67,7 @@ export class GardenState {
   }
 
   getPumpDisabledReason() {
-    if (!this.isConnected) {
+    if (!this.canControlDevice) {
       return 'Đã khóa: Ứng dụng đang mất kết nối Broker.';
     }
     if (this.isWaterCritical) {
@@ -83,7 +83,7 @@ export class GardenState {
   }
 
   getGrowlightDisabledReason() {
-    if (!this.isConnected) {
+    if (!this.canControlDevice) {
       return 'Đã khóa: Ứng dụng đang mất kết nối Broker.';
     }
     if (this.isAutoMode) {
