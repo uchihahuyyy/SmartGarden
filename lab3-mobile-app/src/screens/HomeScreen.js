@@ -117,10 +117,22 @@ export default function HomeScreen() {
     };
   };
 
+  const getHumidityBadge = () => {
+    if (telemetry.humidity === null) return { text: null, type: 'info' };
+    if (telemetry.humidity < 40) {
+      return { text: 'Khô (<40%)', type: 'warning' };
+    }
+    if (telemetry.humidity > 85) {
+      return { text: 'Ẩm cao (>85%)', type: 'warning' };
+    }
+    return { text: 'Ổn định', type: 'normal' };
+  };
+
   const brokerChip = getBrokerStatusChip();
   const tempBadge = getTempBadge();
   const soilBadge = getSoilBadge();
   const lightBadge = getLightBadge();
+  const humidityBadge = getHumidityBadge();
 
   const tempProgress =
     telemetry.temperature !== null
@@ -226,8 +238,12 @@ export default function HomeScreen() {
         {garden.demoMode ? (
           <DemoControlPanel
             telemetry={telemetry}
+            mode={devices.mode}
+            soilThreshold={soilThreshold}
+            offThreshold={pumpOffThreshold}
             onAdjust={(patch) => mqttClientService.applyDemoTelemetry(patch)}
             onSelectScenario={(id) => mqttClientService.applyDemoScenario(id)}
+            onSwitchAuto={() => handleModeChange('AUTO')}
             onCloseDemo={() => mqttClientService.setDemoMode(false)}
           />
         ) : null}
@@ -323,8 +339,8 @@ export default function HomeScreen() {
               telemetry.humidity !== null ? telemetry.humidity.toFixed(1) : null
             }
             unit="%"
-            badgeText={telemetry.humidity !== null ? 'Không khí' : null}
-            badgeType="info"
+            badgeText={humidityBadge.text}
+            badgeType={humidityBadge.type}
             progressPercent={telemetry.humidity}
           />
 

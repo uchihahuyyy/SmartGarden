@@ -85,27 +85,62 @@ export class MqttClientService {
   }
 
   /**
-   * Phat hien thay doi trang thai thiet bi hoac khoa an toan de hien Popup thong bao.
+   * Phat hien thay doi trang thai thiet bi, khoa an toan nuoc <= 15%
+   * hoac canh bao do am khong khi de hien Popup thong bao.
    */
-  _buildTransitionEvent(prevDevices, nextDevices, telemetry, soilThreshold, sourceLabel) {
-    const water = telemetry.waterLevel;
-    const temp = telemetry.temperature;
-    const soil = telemetry.soil;
-    const light = telemetry.light;
+  _buildTransitionEvent(
+    prevDevices,
+    nextDevices,
+    prevTelemetry,
+    nextTelemetry,
+    soilThreshold,
+    sourceLabel
+  ) {
+    const water = nextTelemetry.waterLevel;
+    const prevWater = prevTelemetry.waterLevel;
+    const temp = nextTelemetry.temperature;
+    const hum = nextTelemetry.humidity;
+    const prevHum = prevTelemetry.humidity;
+    const soil = nextTelemetry.soil;
+    const light = nextTelemetry.light;
 
-    // 1. Khoa an toan bom uu tien cao nhat
-    if (
-      prevDevices.pump === 'ON' &&
-      nextDevices.pump === 'OFF' &&
+    // 1. Khoa an toan bom (khi muc nuoc vuot xuong <= 15%, ke ca luc bom dang OFF)
+    const crossedIntoLowWater =
       water !== null &&
-      water <= GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT
+      water <= GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT &&
+      (prevWater === null || prevWater > GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT);
+
+    if (
+      (prevDevices.pump === 'ON' &&
+        nextDevices.pump === 'OFF' &&
+        water !== null &&
+        water <= GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT) ||
+      crossedIntoLowWater
     ) {
       return {
         id: `evt_${Date.now()}`,
         type: 'danger',
         icon: 'warning',
-        title: 'Khóa an toàn: Đã NGẮT máy bơm!',
-        message: `Mực nước bồn chỉ còn ${water}% (≤ ${GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT}%). Hệ thống bắt buộc ngắt Relay để bảo vệ bơm.`,
+        title: 'Cảnh báo cạn nước: Đã KHÓA máy bơm!',
+        message: `Mực nước bồn giảm còn ${water}% (≤ ${GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT}%). Hệ thống bắt buộc ngắt Relay và khóa bật bơm ở cả AUTO & MANUAL.`,
+        source: sourceLabel,
+        time: formatTime(),
+      };
+    }
+
+    // Mo khoa an toan khi duoc cap nuoc tro lai > 15%
+    if (
+      prevWater !== null &&
+      prevWater <= GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT &&
+      water !== null &&
+      water > GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT
+    ) {
+      return {
+        id: `evt_${Date.now()}`,
+        type: 'success',
+        icon: 'checkmark-circle-outline',
+        title: 'Đã mở khóa an toàn máy bơm',
+        message: `Mực nước bồn phục hồi lên ${water}% (> ${GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT}%). Máy bơm đã sẵn sàng hoạt động.`,
         source: sourceLabel,
         time: formatTime(),
       };
@@ -169,6 +204,33 @@ export class MqttClientService {
       };
     }
 
+    // 5. Canh bao do am khong khi (< 40% kho hanh hoac > 85% am cao)
+    if (hum !== null && prevHum !== null) {
+      const wasNormal = prevHum >= 40 && prevHum <= 85;
+      if (wasNormal && hum < 40) {
+        return {
+          id: `evt_${Date.now()}`,
+          type: 'warning',
+          icon: 'alert-circle-outline',
+          title: 'Cảnh báo: Không khí khô hanh!',
+          message: `Độ ẩm không khí giảm xuống ${hum.toFixed(0)}% (< 40%). Nên kiểm tra độ ẩm đất hoặc phun sương cho cây.`,
+          source: sourceLabel,
+          time: formatTime(),
+        };
+      }
+      if (wasNormal && hum > 85) {
+        return {
+          id: `evt_${Date.now()}`,
+          type: 'warning',
+          icon: 'rainy-outline',
+          title: 'Cảnh báo: Độ ẩm không khí quá cao!',
+          message: `Độ ẩm không khí tăng lên ${hum.toFixed(0)}% (> 85%), dễ phát sinh nấm bệnh nếu thiếu thông thoáng.`,
+          source: sourceLabel,
+          time: formatTime(),
+        };
+      }
+    }
+
     return null;
   }
 
@@ -184,19 +246,18 @@ export class MqttClientService {
       return;
     }
 
-    // Khoi tao bo gia tri mac dinh neu chua co du lieu tu Wokwi
-    const ideal = DEMO_SCENARIOS[0].values;
+    // Khoi tao bo gia tri sat nguong khi chua co du lieu de chi can bam 1-2 lan la thay hieu ung
     const baseTelemetry = {
-      temperature: this.state.telemetry.temperature ?? ideal.temperature,
-      humidity: this.state.telemetry.humidity ?? ideal.humidity,
-      soil: this.state.telemetry.soil ?? ideal.soil,
-      waterLevel: this.state.telemetry.waterLevel ?? ideal.waterLevel,
-      light: this.state.telemetry.light ?? ideal.light,
+      temperature: this.state.telemetry.temperature ?? 30.0,
+      humidity: this.state.telemetry.humidity ?? 65.0,
+      soil: this.state.telemetry.soil ?? 35,
+      waterLevel: this.state.telemetry.waterLevel ?? 25,
+      light: this.state.telemetry.light ?? 35,
     };
 
     const nextDevices = this.demoSimulator.evaluate({
       telemetry: baseTelemetry,
-      devices: this.state.devices,
+      devices: { ...this.state.devices, mode: 'AUTO' },
       soilThreshold: this.state.soilThreshold,
     });
 
@@ -209,7 +270,7 @@ export class MqttClientService {
     this._appendLog(
       'DEMO',
       'simulator',
-      'Đã bật Demo Mode — tăng/giảm thông số ngay trên App để test.'
+      'Đã bật Demo Mode (AUTO) — tăng/giảm 5 thông số ngay trên App để test.'
     );
   }
 
@@ -217,29 +278,30 @@ export class MqttClientService {
     if (!this.state.demoMode) return;
 
     const prevDevices = this.state.devices;
+    const prevTelemetry = this.state.telemetry;
     const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
 
     const nextTelemetry = {
       temperature:
         patch.temperature !== undefined
           ? Number(clamp(patch.temperature, 10, 50).toFixed(1))
-          : this.state.telemetry.temperature,
+          : prevTelemetry.temperature,
       humidity:
         patch.humidity !== undefined
           ? Number(clamp(patch.humidity, 10, 100).toFixed(1))
-          : this.state.telemetry.humidity,
+          : prevTelemetry.humidity,
       soil:
         patch.soil !== undefined
           ? Math.round(clamp(patch.soil, 0, 100))
-          : this.state.telemetry.soil,
+          : prevTelemetry.soil,
       waterLevel:
         patch.waterLevel !== undefined
           ? Math.round(clamp(patch.waterLevel, 0, 100))
-          : this.state.telemetry.waterLevel,
+          : prevTelemetry.waterLevel,
       light:
         patch.light !== undefined
           ? Math.round(clamp(patch.light, 0, 100))
-          : this.state.telemetry.light,
+          : prevTelemetry.light,
     };
 
     const nextDevices = this.demoSimulator.evaluate({
@@ -251,6 +313,7 @@ export class MqttClientService {
     const event = this._buildTransitionEvent(
       prevDevices,
       nextDevices,
+      prevTelemetry,
       nextTelemetry,
       this.state.soilThreshold,
       'Demo Simulator'
@@ -269,6 +332,11 @@ export class MqttClientService {
     if (!found) return;
     if (!this.state.demoMode) {
       this.setDemoMode(true);
+    } else if (this.state.devices.mode !== 'AUTO') {
+      // Dam bao kich ban nhanh luon kich hoat tu dong ke ca khi truoc do dang o MANUAL
+      this._emit({
+        devices: { ...this.state.devices, mode: 'AUTO' },
+      });
     }
     this._appendLog('DEMO', 'scenario', `Kích hoạt kịch bản: ${found.label}`);
     this.applyDemoTelemetry(found.values);
@@ -505,6 +573,7 @@ export class MqttClientService {
 
     const nowText = formatTime();
     const prevDevices = this.state.devices;
+    const prevTelemetry = this.state.telemetry;
     const nextTelemetry = { ...this.state.telemetry };
     const nextDevices = { ...this.state.devices };
     let nextDeviceStatus = this.state.deviceStatus;
@@ -573,6 +642,7 @@ export class MqttClientService {
       event = this._buildTransitionEvent(
         prevDevices,
         nextDevices,
+        prevTelemetry,
         nextTelemetry,
         this.state.soilThreshold,
         'ESP32 Wokwi'
@@ -628,6 +698,7 @@ export class MqttClientService {
         prevDevices,
         nextDevices,
         this.state.telemetry,
+        this.state.telemetry,
         this.state.soilThreshold,
         'Demo Simulator'
       );
@@ -660,6 +731,7 @@ export class MqttClientService {
         prevDevices,
         nextDevices,
         this.state.telemetry,
+        this.state.telemetry,
         this.state.soilThreshold,
         'Demo Simulator'
       );
@@ -691,6 +763,7 @@ export class MqttClientService {
       const event = this._buildTransitionEvent(
         prevDevices,
         nextDevices,
+        this.state.telemetry,
         this.state.telemetry,
         this.state.soilThreshold,
         'Demo Simulator'
@@ -726,6 +799,7 @@ export class MqttClientService {
       const event = this._buildTransitionEvent(
         prevDevices,
         nextDevices,
+        this.state.telemetry,
         this.state.telemetry,
         check.value,
         'Demo Simulator'

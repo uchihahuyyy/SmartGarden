@@ -7,51 +7,67 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { GARDEN_LIMITS } from '../constants/mqttConfig';
 import { DEMO_SCENARIOS } from '../models/DemoSimulator';
 import { COLORS, RADIUS, SPACING } from '../constants/theme';
 
 export default function DemoControlPanel({
   telemetry,
+  mode,
+  soilThreshold,
+  offThreshold,
   onAdjust,
   onSelectScenario,
+  onSwitchAuto,
   onCloseDemo,
 }) {
+  const isManual = mode === 'MANUAL';
+
   const steppers = [
     {
       key: 'temperature',
       label: 'Nhiệt độ',
-      valueText: `${(telemetry.temperature ?? 27).toFixed(1)}°C`,
+      valueText: `${(telemetry.temperature ?? 30).toFixed(1)}°C`,
       step: 1,
       icon: 'thermometer-outline',
       color: COLORS.temp,
-      hint: '≥ 32°C đóng mái · ≤ 30°C mở',
+      hint: `≥ ${GARDEN_LIMITS.ROOF_CLOSE_TEMP_C}°C đóng mái · ≤ ${GARDEN_LIMITS.ROOF_OPEN_TEMP_C}°C mở`,
     },
     {
       key: 'soil',
       label: 'Độ ẩm đất',
-      valueText: `${telemetry.soil ?? 55}%`,
+      valueText: `${telemetry.soil ?? 35}%`,
       step: 5,
       icon: 'leaf-outline',
       color: COLORS.soil,
-      hint: 'Test ngưỡng & Hysteresis bơm',
+      hint: `AUTO: bật bơm < ${soilThreshold}% · tắt ≥ ${offThreshold}%`,
     },
     {
       key: 'waterLevel',
-      label: 'Mực nước',
-      valueText: `${telemetry.waterLevel ?? 80}%`,
+      label: 'Mực nước bồn',
+      valueText: `${telemetry.waterLevel ?? 25}%`,
       step: 5,
       icon: 'beaker-outline',
       color: COLORS.water,
-      hint: '≤ 15% khóa an toàn ngắt bơm',
+      hint: `≤ ${GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT}% khóa an toàn & hiện cảnh báo`,
     },
     {
       key: 'light',
-      label: 'Ánh sáng',
-      valueText: `${telemetry.light ?? 75}%`,
+      label: 'Ánh sáng (LDR)',
+      valueText: `${telemetry.light ?? 35}%`,
       step: 5,
       icon: 'sunny-outline',
       color: COLORS.light,
-      hint: '< 30% bật đèn · ≥ 45% tắt đèn',
+      hint: `AUTO: bật đèn < ${GARDEN_LIMITS.LIGHT_ON_THRESHOLD}% · tắt ≥ ${GARDEN_LIMITS.LIGHT_OFF_THRESHOLD}%`,
+    },
+    {
+      key: 'humidity',
+      label: 'Độ ẩm không khí',
+      valueText: `${(telemetry.humidity ?? 65).toFixed(0)}%`,
+      step: 10,
+      icon: 'water-outline',
+      color: COLORS.humidity,
+      hint: '< 40% cảnh báo khô hanh · > 85% ẩm cao',
     },
   ];
 
@@ -71,9 +87,23 @@ export default function DemoControlPanel({
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.subTitle}>
-        Kịch bản nhanh (1 chạm) hoặc bấm − / + để kích hoạt thiết bị & hiện Popup:
-      </Text>
+      {isManual ? (
+        <TouchableOpacity
+          style={styles.manualWarn}
+          onPress={onSwitchAuto}
+          activeOpacity={0.85}
+        >
+          <Ionicons name="information-circle" size={16} color="#92400E" />
+          <Text style={styles.manualWarnText}>
+            Đang ở chế độ MANUAL nên Bơm & Đèn không tự bật theo đất/ánh sáng.{' '}
+            <Text style={styles.manualWarnLink}>Chạm để chuyển về AUTO</Text>
+          </Text>
+        </TouchableOpacity>
+      ) : (
+        <Text style={styles.subTitle}>
+          Chọn kịch bản nhanh hoặc bấm − / + để test kích hoạt & Popup:
+        </Text>
+      )}
 
       <ScrollView
         horizontal
@@ -180,6 +210,25 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#8C5315',
     marginBottom: SPACING.sm,
+  },
+  manualWarn: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    backgroundColor: '#FDE68A',
+    borderRadius: RADIUS.sm,
+    padding: SPACING.xs,
+    marginBottom: SPACING.sm,
+  },
+  manualWarnText: {
+    flex: 1,
+    fontSize: 11.5,
+    color: '#78350F',
+    lineHeight: 16,
+  },
+  manualWarnLink: {
+    fontWeight: '800',
+    textDecorationLine: 'underline',
   },
   scenarioRow: {
     gap: 8,
