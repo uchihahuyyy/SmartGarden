@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { COLORS, RADIUS, SHADOWS, SPACING } from '../constants/theme';
 
 export default function SensorCard({
   iconName,
@@ -30,15 +30,32 @@ export default function SensorCard({
       ? 0
       : Math.max(0, Math.min(100, progressPercent));
 
+  const isAlert = badgeType === 'danger';
+
   return (
-    <View style={[styles.card, fullWidth && styles.cardFull]}>
+    <View
+      style={[
+        styles.card,
+        SHADOWS.card,
+        fullWidth && styles.cardFull,
+        isAlert && styles.cardDanger,
+      ]}
+    >
       <View style={styles.topRow}>
-        <View style={[styles.iconBox, { backgroundColor: `${iconColor}1A` }]}>
-          <Ionicons name={iconName} size={18} color={iconColor} />
+        <View
+          style={[
+            styles.iconBox,
+            { backgroundColor: `${iconColor}18`, borderColor: `${iconColor}30` },
+          ]}
+        >
+          <Ionicons name={iconName} size={19} color={iconColor} />
         </View>
         {badgeText ? (
           <View style={[styles.badge, { backgroundColor: badgeColors.bg }]}>
-            <Text style={[styles.badgeText, { color: badgeColors.text }]}>
+            <Text
+              style={[styles.badgeText, { color: badgeColors.text }]}
+              numberOfLines={1}
+            >
               {badgeText}
             </Text>
           </View>
@@ -46,10 +63,17 @@ export default function SensorCard({
       </View>
 
       <View style={fullWidth ? styles.fullRow : null}>
-        <View>
+        <View style={fullWidth ? styles.fullLeft : null}>
           <Text style={styles.label}>{label}</Text>
           <View style={styles.valueRow}>
-            <Text style={styles.value}>{displayValue}</Text>
+            <Text
+              style={[
+                styles.value,
+                isAlert && { color: COLORS.danger },
+              ]}
+            >
+              {displayValue}
+            </Text>
             <Text style={styles.unit}>{unit}</Text>
           </View>
         </View>
@@ -67,7 +91,7 @@ export default function SensorCard({
                 <View
                   style={[
                     styles.markerTick,
-                    { left: `${Math.max(0, Math.min(98, markerPercent))}%` },
+                    { left: `${Math.max(1, Math.min(97, markerPercent))}%` },
                   ]}
                 />
               ) : null}
@@ -81,7 +105,7 @@ export default function SensorCard({
 
 const styles = StyleSheet.create({
   card: {
-    width: '48.6%',
+    width: '48.4%',
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
     padding: SPACING.md,
@@ -92,26 +116,33 @@ const styles = StyleSheet.create({
   cardFull: {
     width: '100%',
   },
+  cardDanger: {
+    borderColor: '#FCA5A5',
+    backgroundColor: '#FFFDFD',
+  },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 6,
     marginBottom: SPACING.sm,
   },
   iconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: RADIUS.sm,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: RADIUS.pill,
+    maxWidth: '68%',
   },
   badgeText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '700',
   },
   fullRow: {
@@ -120,8 +151,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: SPACING.md,
   },
+  fullLeft: {
+    minWidth: 112,
+  },
   label: {
-    fontSize: 12,
+    fontSize: 12.5,
     color: COLORS.textSecondary,
     fontWeight: '600',
   },
@@ -132,15 +166,16 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   value: {
-    fontSize: 25,
+    fontSize: 27,
     fontWeight: '800',
     color: COLORS.textPrimary,
-    letterSpacing: -0.5,
+    letterSpacing: -0.6,
+    fontVariant: ['tabular-nums'],
   },
   unit: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '700',
-    color: COLORS.textSecondary,
+    color: COLORS.textMuted,
   },
   barWrap: {
     marginTop: SPACING.sm,
@@ -150,7 +185,7 @@ const styles = StyleSheet.create({
     marginTop: 0,
   },
   barTrack: {
-    height: 7,
+    height: 8,
     backgroundColor: COLORS.surfaceMuted,
     borderRadius: RADIUS.pill,
     overflow: 'visible',
@@ -162,10 +197,12 @@ const styles = StyleSheet.create({
   },
   markerTick: {
     position: 'absolute',
-    top: -2,
-    width: 2.5,
-    height: 11,
+    top: -3,
+    width: 4,
+    height: 14,
     borderRadius: 2,
-    backgroundColor: COLORS.textPrimary,
+    backgroundColor: COLORS.canopy,
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
   },
 });

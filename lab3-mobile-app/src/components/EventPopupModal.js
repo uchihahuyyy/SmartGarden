@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { COLORS, RADIUS, SHADOWS, SPACING } from '../constants/theme';
 
 const TYPE_STYLE = {
   danger: { accent: COLORS.danger, bg: COLORS.dangerBg },
@@ -31,7 +31,7 @@ export default function EventPopupModal({ event, onClose }) {
       onRequestClose={onClose}
     >
       <View style={styles.backdrop}>
-        <View style={styles.card}>
+        <View style={[styles.card, SHADOWS.hero]}>
           <View style={[styles.topStrip, { backgroundColor: palette.accent }]} />
 
           <View style={styles.body}>
@@ -72,7 +72,7 @@ export default function EventPopupModal({ event, onClose }) {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(14, 41, 32, 0.56)',
+    backgroundColor: 'rgba(11, 43, 32, 0.52)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: SPACING.lg,
@@ -85,11 +85,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: COLORS.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.2,
-    shadowRadius: 20,
-    elevation: 12,
   },
   topStrip: {
     height: 6,
@@ -105,9 +100,9 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   iconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 54,
+    height: 54,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -143,7 +138,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
   },
   closeBtn: {
-    paddingVertical: 12,
+    paddingVertical: 13,
     borderRadius: RADIUS.md,
     alignItems: 'center',
   },

@@ -5,8 +5,10 @@ desktop.ini
 .vscode/
 .idea/
 ~$*.docx
+~$*.pptx
 *.tmp
 *.log
+!lab2-broker/test-results.log
 *.tsbuildinfo
 
 # Node / Expo

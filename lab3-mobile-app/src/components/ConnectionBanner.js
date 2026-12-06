@@ -5,26 +5,30 @@ import { COLORS, RADIUS, SPACING } from '../constants/theme';
 
 const BROKER_STATUS_MAP = {
   connected: {
-    label: 'Đã kết nối EMQX Cloud (WSS)',
+    label: 'Đã kết nối EMQX Cloud (MQTT WSS)',
     bg: COLORS.successBg,
+    border: '#BBF7D0',
     color: COLORS.success,
     icon: 'cloud-done-outline',
   },
   connecting: {
     label: 'Đang kết nối MQTT Broker...',
     bg: COLORS.warningBg,
+    border: '#FDE68A',
     color: COLORS.warning,
     icon: 'sync-outline',
   },
   reconnecting: {
     label: 'Đang tự động kết nối lại...',
     bg: COLORS.warningBg,
+    border: '#FDE68A',
     color: COLORS.warning,
     icon: 'refresh-circle-outline',
   },
   disconnected: {
-    label: 'Mất kết nối Broker — Đã khóa điều khiển',
+    label: 'Mất kết nối MQTT Broker — Đã khóa điều khiển',
     bg: COLORS.dangerBg,
+    border: '#FECACA',
     color: COLORS.danger,
     icon: 'cloud-offline-outline',
   },
@@ -38,7 +42,12 @@ export default function ConnectionBanner({
   const cfg = BROKER_STATUS_MAP[status] || BROKER_STATUS_MAP.disconnected;
 
   return (
-    <View style={[styles.container, { backgroundColor: cfg.bg }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: cfg.bg, borderColor: cfg.border },
+      ]}
+    >
       <View style={styles.leftRow}>
         <Ionicons name={cfg.icon} size={19} color={cfg.color} />
         <View style={styles.textWrap}>
@@ -55,7 +64,7 @@ export default function ConnectionBanner({
         <TouchableOpacity
           onPress={onReconnectPress}
           style={[styles.retryBtn, { backgroundColor: cfg.color }]}
-          activeOpacity={0.8}
+          activeOpacity={0.82}
         >
           <Text style={styles.retryText}>Thử lại</Text>
         </TouchableOpacity>
@@ -70,8 +79,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
+    paddingVertical: 11,
     borderRadius: RADIUS.md,
+    borderWidth: 1,
     marginBottom: SPACING.md,
     gap: SPACING.xs,
   },
@@ -93,13 +103,13 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   retryBtn: {
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 6,
-    borderRadius: RADIUS.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: RADIUS.pill,
   },
   retryText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 });

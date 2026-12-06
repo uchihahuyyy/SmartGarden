@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { GARDEN_LIMITS, PUBLISH_TOPICS } from '../constants/mqttConfig';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { COLORS, LAYOUT, RADIUS, SHADOWS, SPACING } from '../constants/theme';
 import { mqttClientService } from '../services/MqttClientService';
 import ConnectionBanner from '../components/ConnectionBanner';
 
@@ -53,6 +53,12 @@ export default function SettingsScreen() {
     setSuccessMsg(null);
   };
 
+  const handleStep = (delta) => {
+    const base = validation.valid ? validation.value : garden.soilThreshold;
+    const next = Math.max(policy.min, Math.min(policy.max, base + delta));
+    handleSelectPreset(next);
+  };
+
   const handleSaveThreshold = () => {
     setSuccessMsg(null);
     const check = policy.validate(inputValue);
@@ -70,7 +76,7 @@ export default function SettingsScreen() {
     setErrorMsg(null);
     setSuccessMsg(
       garden.demoMode
-        ? `Đã cập nhật ngưỡng Demo ${check.value}% (${policy.describeBand(
+        ? `Đã áp dụng ngưỡng mô phỏng ${check.value}% (${policy.describeBand(
             check.value
           )}).`
         : `Đã gửi ngưỡng ${check.value}% (${policy.describeBand(
@@ -86,192 +92,288 @@ export default function SettingsScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Canopy Header */}
-          <View style={styles.heroHeader}>
-            <Text style={styles.heroEyebrow}>HYSTERESIS & VALIDATION</Text>
-            <Text style={styles.heroTitle}>Cài đặt Ngưỡng Tự động</Text>
-            <Text style={styles.heroSub}>
-              Kiểm tra hợp lệ qua lớp ThresholdPolicy (0–100%)
-            </Text>
-          </View>
-
-          {!garden.demoMode ? (
-            <ConnectionBanner
-              status={garden.connectionStatus}
-              reconnectAttempts={garden.reconnectAttempts}
-              onReconnectPress={() => mqttClientService.reconnectNow()}
-            />
-          ) : null}
-
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Ionicons name="options-outline" size={20} color={COLORS.primary} />
-              <Text style={styles.cardTitle}>Ngưỡng độ ẩm đất tưới cây</Text>
+          <View style={styles.container}>
+            {/* Canopy Header */}
+            <View style={[styles.heroHeader, SHADOWS.hero]}>
+              <View style={styles.heroDecorCircle} />
+              <View style={styles.brandRow}>
+                <View style={styles.brandIconWrap}>
+                  <Ionicons name="options" size={13} color={COLORS.mintBright} />
+                </View>
+                <Text style={styles.heroEyebrow}>SMART GARDEN · TỰ ĐỘNG</Text>
+              </View>
+              <Text style={styles.heroTitle}>Ngưỡng tưới tự động</Text>
+              <Text style={styles.heroSub}>
+                Cài đặt độ ẩm đất kích hoạt máy bơm và vùng đệm duy trì ổn định (0–100%)
+              </Text>
             </View>
 
-            {/* Visual Hysteresis Bar */}
-            <View style={styles.rangeBox}>
-              <View style={styles.rangeHeader}>
-                <Text style={styles.rangeTitle}>Biểu đồ vùng trễ Hysteresis</Text>
-                <Text style={styles.rangeActiveVal}>{activePreviewVal}%</Text>
-              </View>
-
-              <View style={styles.rangeTrack}>
-                <View
-                  style={[
-                    styles.zoneOn,
-                    { width: `${activePreviewVal}%` },
-                  ]}
-                />
-                <View
-                  style={[
-                    styles.zoneHysteresis,
-                    { width: `${Math.max(0, offPreviewVal - activePreviewVal)}%` },
-                  ]}
-                />
-                <View
-                  style={[
-                    styles.zoneOff,
-                    { width: `${Math.max(0, 100 - offPreviewVal)}%` },
-                  ]}
-                />
-              </View>
-
-              <View style={styles.legendRow}>
-                <Text style={[styles.legendItem, { color: COLORS.temp }]}>
-                  ● Bật &lt; {activePreviewVal}%
-                </Text>
-                <Text style={[styles.legendItem, { color: COLORS.warning }]}>
-                  ● Giữ ({activePreviewVal}–{offPreviewVal}%)
-                </Text>
-                <Text style={[styles.legendItem, { color: COLORS.success }]}>
-                  ● Tắt ≥ {offPreviewVal}%
-                </Text>
-              </View>
-            </View>
-
-            <Text style={styles.inputLabel}>
-              Nhập ngưỡng bật bơm mới ({policy.min}–{policy.max}%)
-            </Text>
-            <View
-              style={[
-                styles.inputWrap,
-                errorMsg ? styles.inputWrapError : null,
-              ]}
-            >
-              <TextInput
-                style={styles.input}
-                value={inputValue}
-                onChangeText={handleChangeText}
-                placeholder="Ví dụ: 30"
-                placeholderTextColor={COLORS.textMuted}
-                keyboardType="number-pad"
-                maxLength={6}
+            {!garden.demoMode ? (
+              <ConnectionBanner
+                status={garden.connectionStatus}
+                reconnectAttempts={garden.reconnectAttempts}
+                onReconnectPress={() => mqttClientService.reconnectNow()}
               />
-              <Text style={styles.percentSuffix}>%</Text>
-            </View>
-
-            {errorMsg ? (
-              <View style={styles.feedbackError}>
-                <Ionicons name="close-circle" size={16} color={COLORS.danger} />
-                <Text style={styles.feedbackErrorText}>{errorMsg}</Text>
-              </View>
             ) : null}
 
-            {successMsg ? (
-              <View style={styles.feedbackSuccess}>
-                <Ionicons
-                  name="checkmark-circle"
-                  size={16}
-                  color={COLORS.success}
-                />
-                <Text style={styles.feedbackSuccessText}>{successMsg}</Text>
+            <View style={[styles.card, SHADOWS.card]}>
+              <View style={styles.cardHeader}>
+                <View style={styles.cardIconWrap}>
+                  <Ionicons
+                    name="water-outline"
+                    size={18}
+                    color={COLORS.primary}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.cardTitle}>Ngưỡng độ ẩm đất tưới cây</Text>
+                  <Text style={styles.cardSub}>
+                    Chống bật tắt liên tục bằng khoảng đệm +15%
+                  </Text>
+                </View>
               </View>
-            ) : null}
 
-            <Text style={styles.presetLabel}>Chọn nhanh:</Text>
-            <View style={styles.presetRow}>
-              {PRESET_VALUES.map((val) => {
-                const selected = inputValue.trim() === String(val);
-                return (
-                  <TouchableOpacity
-                    key={val}
-                    style={[
-                      styles.presetChip,
-                      selected && styles.presetChipActive,
-                    ]}
-                    onPress={() => handleSelectPreset(val)}
-                    activeOpacity={0.8}
-                  >
-                    <Text
-                      style={[
-                        styles.presetText,
-                        selected && styles.presetTextActive,
-                      ]}
-                    >
-                      {val}%
+              {/* Visual 3-Zone Automatic Watering Chart */}
+              <View style={styles.rangeBox}>
+                <View style={styles.rangeHeader}>
+                  <Text style={styles.rangeTitle}>
+                    Dải hoạt động tự động của máy bơm
+                  </Text>
+                  <View style={styles.activeBadge}>
+                    <Text style={styles.rangeActiveVal}>
+                      {activePreviewVal}%
                     </Text>
-                  </TouchableOpacity>
-                );
-              })}
+                  </View>
+                </View>
+
+                <View style={styles.rangeTrack}>
+                  <View
+                    style={[styles.zoneOn, { width: `${activePreviewVal}%` }]}
+                  />
+                  <View
+                    style={[
+                      styles.zoneHold,
+                      {
+                        width: `${Math.max(
+                          0,
+                          offPreviewVal - activePreviewVal
+                        )}%`,
+                      },
+                    ]}
+                  />
+                  <View
+                    style={[
+                      styles.zoneOff,
+                      { width: `${Math.max(0, 100 - offPreviewVal)}%` },
+                    ]}
+                  />
+                </View>
+
+                <View style={styles.zoneSummaryRow}>
+                  <View style={styles.zoneCard}>
+                    <View
+                      style={[styles.zoneDot, { backgroundColor: COLORS.temp }]}
+                    />
+                    <Text style={styles.zoneCardLabel}>Bật bơm</Text>
+                    <Text style={[styles.zoneCardVal, { color: COLORS.temp }]}>
+                      &lt; {activePreviewVal}%
+                    </Text>
+                  </View>
+
+                  <View style={styles.zoneCard}>
+                    <View
+                      style={[styles.zoneDot, { backgroundColor: '#F59E0B' }]}
+                    />
+                    <Text style={styles.zoneCardLabel}>Duy trì</Text>
+                    <Text
+                      style={[styles.zoneCardVal, { color: COLORS.warning }]}
+                    >
+                      {activePreviewVal}–{offPreviewVal}%
+                    </Text>
+                  </View>
+
+                  <View style={styles.zoneCard}>
+                    <View
+                      style={[
+                        styles.zoneDot,
+                        { backgroundColor: COLORS.primary },
+                      ]}
+                    />
+                    <Text style={styles.zoneCardLabel}>Ngừng tưới</Text>
+                    <Text
+                      style={[styles.zoneCardVal, { color: COLORS.primary }]}
+                    >
+                      ≥ {offPreviewVal}%
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <Text style={styles.inputLabel}>
+                Nhập ngưỡng bật bơm mới ({policy.min}–{policy.max}%)
+              </Text>
+
+              <View style={styles.inputControlRow}>
+                <TouchableOpacity
+                  style={styles.stepCircleBtn}
+                  onPress={() => handleStep(-5)}
+                  activeOpacity={0.75}
+                >
+                  <Ionicons name="remove" size={20} color={COLORS.canopy} />
+                </TouchableOpacity>
+
+                <View
+                  style={[
+                    styles.inputWrap,
+                    errorMsg ? styles.inputWrapError : null,
+                  ]}
+                >
+                  <TextInput
+                    nativeID="soil-threshold-input"
+                    style={styles.input}
+                    value={inputValue}
+                    onChangeText={handleChangeText}
+                    placeholder="30"
+                    placeholderTextColor={COLORS.textMuted}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                  />
+                  <Text style={styles.percentSuffix}>%</Text>
+                </View>
+
+                <TouchableOpacity
+                  style={[styles.stepCircleBtn, styles.stepCircleBtnPlus]}
+                  onPress={() => handleStep(5)}
+                  activeOpacity={0.75}
+                >
+                  <Ionicons name="add" size={20} color="#FFFFFF" />
+                </TouchableOpacity>
+              </View>
+
+              {errorMsg ? (
+                <View style={styles.feedbackError}>
+                  <Ionicons
+                    name="close-circle"
+                    size={16}
+                    color={COLORS.danger}
+                  />
+                  <Text style={styles.feedbackErrorText}>{errorMsg}</Text>
+                </View>
+              ) : null}
+
+              {successMsg ? (
+                <View style={styles.feedbackSuccess}>
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={16}
+                    color={COLORS.success}
+                  />
+                  <Text style={styles.feedbackSuccessText}>{successMsg}</Text>
+                </View>
+              ) : null}
+
+              <Text style={styles.presetLabel}>Mức gợi ý nhanh</Text>
+              <View style={styles.presetRow}>
+                {PRESET_VALUES.map((val) => {
+                  const selected = inputValue.trim() === String(val);
+                  return (
+                    <TouchableOpacity
+                      key={val}
+                      style={[
+                        styles.presetChip,
+                        selected && styles.presetChipActive,
+                      ]}
+                      onPress={() => handleSelectPreset(val)}
+                      activeOpacity={0.8}
+                    >
+                      <Text
+                        style={[
+                          styles.presetText,
+                          selected && styles.presetTextActive,
+                        ]}
+                      >
+                        {val}%
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <TouchableOpacity
+                style={[styles.saveBtn, !canSubmit && styles.saveBtnDisabled]}
+                disabled={!canSubmit}
+                onPress={handleSaveThreshold}
+                activeOpacity={0.85}
+              >
+                <Ionicons
+                  name="cloud-upload-outline"
+                  size={18}
+                  color="#FFFFFF"
+                />
+                <Text style={styles.saveBtnText}>
+                  {garden.canControlDevice
+                    ? garden.demoMode
+                      ? 'Áp dụng cho chế độ mô phỏng'
+                      : 'Lưu & Gửi xuống ESP32'
+                    : 'Chưa kết nối MQTT Broker'}
+                </Text>
+              </TouchableOpacity>
             </View>
 
-            <TouchableOpacity
-              style={[styles.saveBtn, !canSubmit && styles.saveBtnDisabled]}
-              disabled={!canSubmit}
-              onPress={handleSaveThreshold}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="cloud-upload-outline" size={18} color="#FFFFFF" />
-              <Text style={styles.saveBtnText}>
-                {garden.canControlDevice
-                  ? garden.demoMode
-                    ? 'Áp dụng vào Demo Simulator'
-                    : 'Lưu & Gửi xuống ESP32'
-                  : 'Chưa kết nối Broker'}
-              </Text>
-            </TouchableOpacity>
-          </View>
+            <View style={[styles.card, SHADOWS.card]}>
+              <View style={styles.cardHeader}>
+                <View
+                  style={[
+                    styles.cardIconWrap,
+                    { backgroundColor: COLORS.infoBg },
+                  ]}
+                >
+                  <Ionicons
+                    name="shield-checkmark-outline"
+                    size={18}
+                    color={COLORS.info}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.cardTitle}>
+                    Quy tắc vận hành thông minh
+                  </Text>
+                  <Text style={styles.cardSub}>
+                    Bảo vệ cây trồng và thiết bị hoàn toàn tự động
+                  </Text>
+                </View>
+              </View>
 
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Ionicons
-                name="shield-checkmark-outline"
-                size={20}
-                color={COLORS.info}
+              <RuleRow
+                icon="shield-outline"
+                iconColor={COLORS.danger}
+                label="Khóa an toàn máy bơm"
+                value={`Mực nước ≤ ${GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT}%`}
               />
-              <Text style={styles.cardTitle}>Quy tắc An toàn & Tự động v2.0</Text>
-            </View>
-
-            <View style={styles.ruleRow}>
-              <Text style={styles.ruleKey}>Khóa bảo vệ máy bơm</Text>
-              <Text style={styles.ruleVal}>
-                Mực nước ≤ {GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT}%
-              </Text>
-            </View>
-            <View style={styles.ruleRow}>
-              <Text style={styles.ruleKey}>Hysteresis Mái che</Text>
-              <Text style={styles.ruleVal}>
-                Đóng ≥ {GARDEN_LIMITS.ROOF_CLOSE_TEMP_C}°C · Mở ≤{' '}
-                {GARDEN_LIMITS.ROOF_OPEN_TEMP_C}°C
-              </Text>
-            </View>
-            <View style={styles.ruleRow}>
-              <Text style={styles.ruleKey}>Hysteresis Đèn (AUTO)</Text>
-              <Text style={styles.ruleVal}>
-                Bật &lt; {GARDEN_LIMITS.LIGHT_ON_THRESHOLD}% · Tắt ≥{' '}
-                {GARDEN_LIMITS.LIGHT_OFF_THRESHOLD}%
-              </Text>
-            </View>
-            <View style={[styles.ruleRow, { borderBottomWidth: 0 }]}>
-              <Text style={styles.ruleKey}>Topic MQTT</Text>
-              <Text style={styles.ruleValMono}>
-                {PUBLISH_TOPICS.THRESHOLD_SOIL}
-              </Text>
+              <RuleRow
+                icon="umbrella-outline"
+                iconColor={COLORS.temp}
+                label="Mái che nắng tự động"
+                value={`Đóng ≥ ${GARDEN_LIMITS.ROOF_CLOSE_TEMP_C}°C · Mở ≤ ${GARDEN_LIMITS.ROOF_OPEN_TEMP_C}°C`}
+              />
+              <RuleRow
+                icon="bulb-outline"
+                iconColor={COLORS.light}
+                label="Đèn quang hợp tự động"
+                value={`Bật < ${GARDEN_LIMITS.LIGHT_ON_THRESHOLD}% · Tắt ≥ ${GARDEN_LIMITS.LIGHT_OFF_THRESHOLD}%`}
+              />
+              <RuleRow
+                icon="paper-plane-outline"
+                iconColor={COLORS.primary}
+                label="Topic MQTT"
+                value={PUBLISH_TOPICS.THRESHOLD_SOIL}
+                mono
+                isLast
+              />
             </View>
           </View>
         </ScrollView>
@@ -280,37 +382,87 @@ export default function SettingsScreen() {
   );
 }
 
+function RuleRow({ icon, iconColor, label, value, mono = false, isLast = false }) {
+  return (
+    <View style={[styles.ruleRow, isLast && { borderBottomWidth: 0 }]}>
+      <View style={styles.ruleLeft}>
+        <View
+          style={[styles.ruleIconBox, { backgroundColor: `${iconColor}14` }]}
+        >
+          <Ionicons name={icon} size={14} color={iconColor} />
+        </View>
+        <Text style={styles.ruleKey}>{label}</Text>
+      </View>
+      <Text style={mono ? styles.ruleValMono : styles.ruleVal}>{value}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  content: {
-    padding: SPACING.md,
-    paddingBottom: 105,
+  scrollContent: {
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
+    paddingBottom: 108,
+  },
+  container: {
+    width: '100%',
+    maxWidth: LAYOUT.maxWidth,
+    alignSelf: 'center',
   },
   heroHeader: {
     backgroundColor: COLORS.canopy,
     borderRadius: RADIUS.xl,
     padding: SPACING.lg,
     marginBottom: SPACING.md,
+    overflow: 'hidden',
+    position: 'relative',
+    borderWidth: 1,
+    borderColor: COLORS.canopyBorder,
   },
-  heroEyebrow: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    letterSpacing: 1.1,
-    color: COLORS.mint,
+  heroDecorCircle: {
+    position: 'absolute',
+    right: -35,
+    top: -35,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(110, 231, 183, 0.09)',
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginBottom: 4,
   },
+  brandIconWrap: {
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    backgroundColor: 'rgba(110, 231, 183, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroEyebrow: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    color: COLORS.mintBright,
+  },
   heroTitle: {
-    fontSize: 21,
+    fontSize: 23,
     fontWeight: '800',
     color: COLORS.textOnDark,
+    letterSpacing: -0.3,
   },
   heroSub: {
     fontSize: 12.5,
     color: COLORS.textOnDarkMuted,
-    marginTop: 4,
+    marginTop: 5,
+    lineHeight: 18,
   },
   card: {
     backgroundColor: COLORS.surface,
@@ -323,16 +475,29 @@ const styles = StyleSheet.create({
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.xs,
-    marginBottom: SPACING.sm,
+    gap: SPACING.sm,
+    marginBottom: SPACING.md,
+  },
+  cardIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cardTitle: {
     fontSize: 15.5,
     fontWeight: '800',
     color: COLORS.textPrimary,
   },
+  cardSub: {
+    fontSize: 11.5,
+    color: COLORS.textMuted,
+    marginTop: 1,
+  },
   rangeBox: {
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surfaceSoft,
     borderRadius: RADIUS.md,
     padding: SPACING.sm,
     borderWidth: 1,
@@ -343,21 +508,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   rangeTitle: {
     fontSize: 12,
     fontWeight: '700',
     color: COLORS.textSecondary,
   },
+  activeBadge: {
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: RADIUS.pill,
+  },
   rangeActiveVal: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '800',
     color: COLORS.primary,
+    fontVariant: ['tabular-nums'],
   },
   rangeTrack: {
     flexDirection: 'row',
-    height: 10,
+    height: 13,
     borderRadius: RADIUS.pill,
     overflow: 'hidden',
     backgroundColor: COLORS.surfaceMuted,
@@ -366,7 +538,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.temp,
     height: '100%',
   },
-  zoneHysteresis: {
+  zoneHold: {
     backgroundColor: '#F59E0B',
     height: '100%',
   },
@@ -374,16 +546,37 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     height: '100%',
   },
-  legendRow: {
+  zoneSummaryRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 8,
-    flexWrap: 'wrap',
-    gap: 4,
+    gap: 6,
+    marginTop: 10,
   },
-  legendItem: {
-    fontSize: 11,
-    fontWeight: '700',
+  zoneCard: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingVertical: 7,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+  },
+  zoneDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    marginBottom: 3,
+  },
+  zoneCardLabel: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+  },
+  zoneCardVal: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    marginTop: 1,
+    fontVariant: ['tabular-nums'],
   },
   inputLabel: {
     fontSize: 13,
@@ -391,14 +584,34 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     marginBottom: SPACING.xs,
   },
+  inputControlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  stepCircleBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.surfaceMuted,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepCircleBtnPlus: {
+    backgroundColor: COLORS.canopy,
+    borderColor: COLORS.canopy,
+  },
   inputWrap: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderStrong,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surfaceSoft,
   },
   inputWrapError: {
     borderColor: COLORS.danger,
@@ -406,21 +619,24 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '800',
     color: COLORS.textPrimary,
-    paddingVertical: 10,
+    textAlign: 'center',
+    paddingVertical: 9,
+    fontVariant: ['tabular-nums'],
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
   },
   percentSuffix: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.textSecondary,
+    color: COLORS.textMuted,
   },
   feedbackError: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 6,
-    marginTop: SPACING.xs,
+    marginTop: SPACING.sm,
     backgroundColor: COLORS.dangerBg,
     padding: SPACING.sm,
     borderRadius: RADIUS.sm,
@@ -430,12 +646,13 @@ const styles = StyleSheet.create({
     color: COLORS.danger,
     fontSize: 12,
     fontWeight: '600',
+    lineHeight: 17,
   },
   feedbackSuccess: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 6,
-    marginTop: SPACING.xs,
+    marginTop: SPACING.sm,
     backgroundColor: COLORS.successBg,
     padding: SPACING.sm,
     borderRadius: RADIUS.sm,
@@ -445,6 +662,7 @@ const styles = StyleSheet.create({
     color: COLORS.success,
     fontSize: 12,
     fontWeight: '600',
+    lineHeight: 17,
   },
   presetLabel: {
     fontSize: 12,
@@ -461,11 +679,11 @@ const styles = StyleSheet.create({
   presetChip: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: RADIUS.sm,
+    paddingVertical: 9,
+    borderRadius: RADIUS.pill,
     borderWidth: 1,
     borderColor: COLORS.border,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surfaceSoft,
   },
   presetChipActive: {
     backgroundColor: COLORS.primaryLight,
@@ -485,7 +703,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     backgroundColor: COLORS.canopy,
-    paddingVertical: 13,
+    paddingVertical: 14,
     borderRadius: RADIUS.md,
   },
   saveBtnDisabled: {
@@ -500,10 +718,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
     gap: SPACING.sm,
+  },
+  ruleLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  ruleIconBox: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   ruleKey: {
     fontSize: 12.5,
@@ -518,8 +748,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   ruleValMono: {
-    fontSize: 12,
+    fontSize: 11.5,
     color: COLORS.primary,
     fontWeight: '700',
+    textAlign: 'right',
+    flex: 1,
   },
 });

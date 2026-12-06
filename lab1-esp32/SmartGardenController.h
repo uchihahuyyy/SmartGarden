@@ -22,7 +22,7 @@ public:
     Serial.begin(115200);
     delay(100);
     Serial.println();
-    Serial.println("=== SMART GARDEN v2.0 (OOP + HYSTERESIS + LWT) ===");
+    Serial.println("=== SMART GARDEN (OOP + HYSTERESIS + LWT) ===");
 
     _sensors.begin();
     _actuators.begin();

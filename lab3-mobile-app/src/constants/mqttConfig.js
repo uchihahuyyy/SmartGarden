@@ -1,13 +1,13 @@
-// Tap trung cau hinh ket noi EMQX Cloud Serverless (WSS) & 14 Topic smartgarden/# (v2.0)
+// Tap trung cau hinh ket noi EMQX Cloud Serverless (WSS) & 14 Topic smartgarden/#
 
 export const MQTT_BROKER_CONFIG = {
-  host: 't11da10f.ala.asia-southeast1.emqxsl.com',
+  host: 'w1e6b610.ala.asia-southeast1.emqxsl.com',
   port: 8084,
   path: '/mqtt',
   useSSL: true,
   username: 'mobile_app',
   password: 'mobile_app',
-  keepAliveInterval: 0, // Tat timer ping phia JS de App khong tu ngat khi man hinh nghi/lag nhe
+  keepAliveInterval: 60, // Ping dinh ky 60s de phat hien rot mang im lang va tu dong reconnect
   connectTimeoutSec: 10,
   reconnectDelayMs: 5000,
 };

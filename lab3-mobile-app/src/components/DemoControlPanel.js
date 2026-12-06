@@ -9,7 +9,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { GARDEN_LIMITS } from '../constants/mqttConfig';
 import { DEMO_SCENARIOS } from '../models/DemoSimulator';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { COLORS, RADIUS, SHADOWS, SPACING } from '../constants/theme';
 
 export default function DemoControlPanel({
   telemetry,
@@ -40,7 +40,7 @@ export default function DemoControlPanel({
       step: 5,
       icon: 'leaf-outline',
       color: COLORS.soil,
-      hint: `AUTO: bật bơm < ${soilThreshold}% · tắt ≥ ${offThreshold}%`,
+      hint: `Tự động: bật bơm < ${soilThreshold}% · tắt ≥ ${offThreshold}%`,
     },
     {
       key: 'waterLevel',
@@ -49,16 +49,16 @@ export default function DemoControlPanel({
       step: 5,
       icon: 'beaker-outline',
       color: COLORS.water,
-      hint: `≤ ${GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT}% khóa an toàn & hiện cảnh báo`,
+      hint: `≤ ${GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT}% khóa an toàn & bật cảnh báo`,
     },
     {
       key: 'light',
-      label: 'Ánh sáng (LDR)',
+      label: 'Ánh sáng',
       valueText: `${telemetry.light ?? 35}%`,
       step: 5,
       icon: 'sunny-outline',
       color: COLORS.light,
-      hint: `AUTO: bật đèn < ${GARDEN_LIMITS.LIGHT_ON_THRESHOLD}% · tắt ≥ ${GARDEN_LIMITS.LIGHT_OFF_THRESHOLD}%`,
+      hint: `Tự động: bật đèn < ${GARDEN_LIMITS.LIGHT_ON_THRESHOLD}% · tắt ≥ ${GARDEN_LIMITS.LIGHT_OFF_THRESHOLD}%`,
     },
     {
       key: 'humidity',
@@ -67,23 +67,24 @@ export default function DemoControlPanel({
       step: 10,
       icon: 'water-outline',
       color: COLORS.humidity,
-      hint: '< 40% cảnh báo khô hanh · > 85% ẩm cao',
+      hint: '< 40% khô hanh · > 85% ẩm cao',
     },
   ];
 
   return (
-    <View style={styles.panel}>
+    <View style={[styles.panel, SHADOWS.card]}>
       <View style={styles.headerRow}>
         <View style={styles.titleRow}>
           <View style={styles.badgeDot} />
-          <Text style={styles.title}>BẢNG DEMO TRỰC TIẾP TRÊN APP</Text>
+          <Text style={styles.title}>BẢNG MÔ PHỎNG NHANH</Text>
         </View>
         <TouchableOpacity
           onPress={onCloseDemo}
           style={styles.closeChip}
           activeOpacity={0.8}
         >
-          <Text style={styles.closeText}>Về Wokwi</Text>
+          <Ionicons name="close-circle-outline" size={14} color="#7C4206" />
+          <Text style={styles.closeText}>Về dữ liệu thật</Text>
         </TouchableOpacity>
       </View>
 
@@ -95,13 +96,13 @@ export default function DemoControlPanel({
         >
           <Ionicons name="information-circle" size={16} color="#92400E" />
           <Text style={styles.manualWarnText}>
-            Đang ở chế độ MANUAL nên Bơm & Đèn không tự bật theo đất/ánh sáng.{' '}
-            <Text style={styles.manualWarnLink}>Chạm để chuyển về AUTO</Text>
+            Đang ở chế độ Thủ công nên Bơm &amp; Đèn không tự bật.{' '}
+            <Text style={styles.manualWarnLink}>Chạm để chuyển về Tự động</Text>
           </Text>
         </TouchableOpacity>
       ) : (
         <Text style={styles.subTitle}>
-          Chọn kịch bản nhanh hoặc bấm − / + để test kích hoạt & Popup:
+          Chọn nhanh tình huống hoặc tăng giảm thông số để xem phản hồi tức thì:
         </Text>
       )}
 
@@ -165,18 +166,18 @@ export default function DemoControlPanel({
 
 const styles = StyleSheet.create({
   panel: {
-    backgroundColor: '#FFF9ED',
+    backgroundColor: '#FFFBEB',
     borderRadius: RADIUS.lg,
     padding: SPACING.md,
-    borderWidth: 1.5,
-    borderColor: '#F3D08A',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
     marginBottom: SPACING.md,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    marginBottom: 8,
   },
   titleRow: {
     flexDirection: 'row',
@@ -193,29 +194,35 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.4,
-    color: '#7C4206',
+    color: '#78350F',
   },
   closeChip: {
-    backgroundColor: '#FDE6B8',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#FCD34D',
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: RADIUS.pill,
   },
   closeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#7C4206',
+    color: '#78350F',
   },
   subTitle: {
     fontSize: 12,
-    color: '#8C5315',
+    color: '#92400E',
     marginBottom: SPACING.sm,
+    lineHeight: 17,
   },
   manualWarn: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 6,
-    backgroundColor: '#FDE68A',
+    backgroundColor: '#FEF08A',
     borderRadius: RADIUS.sm,
     padding: SPACING.xs,
     marginBottom: SPACING.sm,
@@ -240,9 +247,9 @@ const styles = StyleSheet.create({
     gap: 5,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#EAD5A7',
-    paddingHorizontal: 11,
-    paddingVertical: 7,
+    borderColor: '#F3D08A',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: RADIUS.pill,
   },
   scenarioText: {
@@ -261,9 +268,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.sm,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderWidth: 1,
-    borderColor: '#EFE3C8',
+    borderColor: '#F3E8C8',
   },
   stepperInfo: {
     flex: 1,
@@ -272,7 +279,7 @@ const styles = StyleSheet.create({
   stepperTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
   },
   stepperLabel: {
     fontSize: 13,
@@ -282,7 +289,7 @@ const styles = StyleSheet.create({
   stepperHint: {
     fontSize: 10.5,
     color: COLORS.textMuted,
-    marginTop: 1,
+    marginTop: 2,
   },
   stepperControls: {
     flexDirection: 'row',
@@ -306,5 +313,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '800',
     color: COLORS.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
 });

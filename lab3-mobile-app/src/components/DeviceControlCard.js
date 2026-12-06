@@ -1,10 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { COLORS, RADIUS, SHADOWS, SPACING } from '../constants/theme';
 
 export default function DeviceControlCard({
   iconName,
+  accentColor = COLORS.primary,
   title,
   subtitle,
   stateLabel,
@@ -18,97 +19,154 @@ export default function DeviceControlCard({
     <View
       style={[
         styles.card,
+        SHADOWS.card,
         isActive && styles.cardActive,
-        disabled && styles.cardDisabled,
+        disabled && !isActive && styles.cardMuted,
       ]}
     >
-      <View style={styles.leftRow}>
-        <View
-          style={[
-            styles.iconWrap,
-            {
-              backgroundColor: isActive ? COLORS.canopy : COLORS.surfaceMuted,
-            },
-          ]}
-        >
-          <Ionicons
-            name={iconName}
-            size={21}
-            color={isActive ? COLORS.mint : COLORS.textMuted}
-          />
+      <View style={styles.topSection}>
+        <View style={styles.leftRow}>
+          <View
+            style={[
+              styles.iconWrap,
+              isActive
+                ? { backgroundColor: COLORS.canopy, borderColor: COLORS.canopyBorder }
+                : {
+                    backgroundColor: `${accentColor}14`,
+                    borderColor: `${accentColor}28`,
+                  },
+            ]}
+          >
+            <Ionicons
+              name={iconName}
+              size={22}
+              color={isActive ? COLORS.mintBright : accentColor}
+            />
+          </View>
+
+          <View style={styles.infoWrap}>
+            <View style={styles.titleRow}>
+              <Text style={styles.title}>{title}</Text>
+              <View
+                style={[
+                  styles.statePill,
+                  {
+                    backgroundColor: isActive
+                      ? COLORS.successBg
+                      : COLORS.surfaceMuted,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.stateDot,
+                    {
+                      backgroundColor: isActive
+                        ? COLORS.success
+                        : COLORS.textMuted,
+                    },
+                  ]}
+                />
+                <Text
+                  style={[
+                    styles.stateText,
+                    { color: isActive ? COLORS.success : COLORS.textSecondary },
+                  ]}
+                >
+                  {stateLabel}
+                </Text>
+              </View>
+            </View>
+
+            <Text style={styles.subtitle}>{subtitle}</Text>
+          </View>
         </View>
 
-        <View style={styles.infoWrap}>
-          <View style={styles.titleRow}>
-            <Text style={styles.title}>{title}</Text>
-            <View
+        {isInteractive ? (
+          <TouchableOpacity
+            onPress={() => onToggle(!isActive)}
+            disabled={disabled}
+            activeOpacity={0.82}
+            style={[
+              styles.actionPill,
+              isActive ? styles.actionPillOn : styles.actionPillOff,
+              disabled && styles.actionPillDisabled,
+            ]}
+          >
+            <Ionicons
+              name={disabled ? 'lock-closed-outline' : 'power'}
+              size={15}
+              color={
+                disabled
+                  ? COLORS.textMuted
+                  : isActive
+                  ? '#FFFFFF'
+                  : COLORS.canopy
+              }
+            />
+            <Text
               style={[
-                styles.statePill,
+                styles.actionPillText,
                 {
-                  backgroundColor: isActive
-                    ? COLORS.successBg
-                    : COLORS.surfaceMuted,
+                  color: disabled
+                    ? COLORS.textMuted
+                    : isActive
+                    ? '#FFFFFF'
+                    : COLORS.canopy,
                 },
               ]}
             >
-              <Text
-                style={[
-                  styles.stateText,
-                  { color: isActive ? COLORS.success : COLORS.textSecondary },
-                ]}
-              >
-                {stateLabel}
-              </Text>
-            </View>
+              {isActive ? 'TẮT' : 'BẬT'}
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.autoTag}>
+            <Ionicons name="sparkles" size={12} color={COLORS.info} />
+            <Text style={styles.autoTagText}>TỰ ĐỘNG</Text>
           </View>
-
-          <Text style={styles.subtitle}>{subtitle}</Text>
-          {disabledReason ? (
-            <Text style={styles.reasonText}>{disabledReason}</Text>
-          ) : null}
-        </View>
+        )}
       </View>
 
-      {isInteractive ? (
-        <TouchableOpacity
-          onPress={() => onToggle(!isActive)}
-          disabled={disabled}
-          activeOpacity={0.8}
+      {disabledReason ? (
+        <View
           style={[
-            styles.actionPill,
-            isActive ? styles.actionPillOn : styles.actionPillOff,
-            disabled && styles.actionPillDisabled,
+            styles.reasonPill,
+            disabledReason.includes('an toàn') || disabledReason.includes('mất kết nối')
+              ? styles.reasonPillDanger
+              : styles.reasonPillInfo,
           ]}
         >
           <Ionicons
-            name="power"
-            size={15}
-            color={isActive ? '#FFFFFF' : COLORS.textPrimary}
+            name={
+              disabledReason.includes('an toàn') || disabledReason.includes('mất kết nối')
+                ? 'shield-outline'
+                : 'information-circle-outline'
+            }
+            size={14}
+            color={
+              disabledReason.includes('an toàn') || disabledReason.includes('mất kết nối')
+                ? COLORS.danger
+                : COLORS.textSecondary
+            }
           />
           <Text
             style={[
-              styles.actionPillText,
-              { color: isActive ? '#FFFFFF' : COLORS.textPrimary },
+              styles.reasonText,
+              disabledReason.includes('an toàn') || disabledReason.includes('mất kết nối')
+                ? { color: COLORS.danger }
+                : { color: COLORS.textSecondary },
             ]}
           >
-            {isActive ? 'TẮT' : 'BẬT'}
+            {disabledReason}
           </Text>
-        </TouchableOpacity>
-      ) : (
-        <View style={styles.autoTag}>
-          <Ionicons name="sparkles" size={11} color={COLORS.info} />
-          <Text style={styles.autoTagText}>AUTO</Text>
         </View>
-      )}
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
     padding: SPACING.md,
@@ -117,23 +175,29 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   cardActive: {
-    borderColor: '#A7D7C0',
-    backgroundColor: '#F3FAF6',
+    borderColor: COLORS.primaryBorder,
+    backgroundColor: '#F3FBF6',
   },
-  cardDisabled: {
-    opacity: 0.78,
+  cardMuted: {
+    backgroundColor: '#FAFBF9',
+  },
+  topSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
   },
   leftRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
     gap: SPACING.md,
-    paddingRight: SPACING.sm,
   },
   iconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: RADIUS.md,
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -143,40 +207,69 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.xs,
+    gap: 7,
     flexWrap: 'wrap',
   },
   title: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.textPrimary,
   },
   statePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: RADIUS.pill,
   },
+  stateDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
   stateText: {
-    fontSize: 10.5,
+    fontSize: 10,
     fontWeight: '800',
+    letterSpacing: 0.2,
   },
   subtitle: {
     fontSize: 12,
     color: COLORS.textSecondary,
     marginTop: 3,
+    lineHeight: 17,
+  },
+  reasonPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: SPACING.sm,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: RADIUS.sm,
+  },
+  reasonPillInfo: {
+    backgroundColor: COLORS.surfaceSoft,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  reasonPillDanger: {
+    backgroundColor: COLORS.dangerBg,
+    borderWidth: 1,
+    borderColor: '#FECACA',
   },
   reasonText: {
-    fontSize: 11,
-    color: COLORS.danger,
+    flex: 1,
+    fontSize: 11.5,
     fontWeight: '600',
-    marginTop: 4,
+    lineHeight: 16,
   },
   actionPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 13,
-    paddingVertical: 9,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: RADIUS.pill,
     borderWidth: 1,
   },
@@ -185,11 +278,12 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   actionPillOff: {
-    backgroundColor: COLORS.surfaceMuted,
-    borderColor: COLORS.border,
+    backgroundColor: COLORS.primaryLight,
+    borderColor: COLORS.primaryBorder,
   },
   actionPillDisabled: {
-    opacity: 0.45,
+    backgroundColor: COLORS.surfaceMuted,
+    borderColor: COLORS.border,
   },
   actionPillText: {
     fontSize: 12,
@@ -201,12 +295,12 @@ const styles = StyleSheet.create({
     gap: 4,
     backgroundColor: COLORS.infoBg,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: RADIUS.pill,
   },
   autoTagText: {
     color: COLORS.info,
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '800',
   },
 });

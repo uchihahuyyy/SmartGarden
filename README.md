@@ -7,7 +7,7 @@
 | **Sinh viên thực hiện** | Phan Trần Xuân Huy – MSSV: `105341` – Lớp: `ST23D` – Nhóm: `6` |
 | **Giảng viên chấm** | Tạ Quốc Ý |
 | **Phiếu chấm đối chiếu** | `Phieu_cham_do_an_Lap_trinh_di_dong_2_v3.docx` (Lab 3: **60%** · Lab 2: **20%** · Lab 1: **20%**) |
-| **Wokwi Simulation** | https://wokwi.com/projects/482357836790019073 |
+| **Wokwi Simulation** | https://wokwi.com/projects/482624219253073921 |
 
 ---
 
@@ -56,18 +56,18 @@ Toàn bộ firmware được tách thành **6 lớp OOP độc lập** (header-o
 - **`SensorManager.h`**: Đọc DHT22, Potentiometer, HC-SR04 và LDR (`ADC 12-bit`), đóng gói vào struct `SensorData`.
 - **`ActuatorManager.h`**: Đóng gói Relay, LED, Servo và **khóa bảo vệ phần cứng bơm (`water_level <= 15%`)** ngay bên trong lớp.
 - **`DisplayManager.h`**: Chuyên trách vẽ 5 dòng thông số cảm biến + trạng thái mạng/chế độ/thiết bị lên OLED 128×64.
-- **`MqttManager.h`**: Đóng gói WiFi auto-reconnect, đồng bộ NTP cho TLS, `WiFiClientSecure` (`setHandshakeTimeout(30)`), `PubSubClient`, chẩn đoán lỗi kết nối, publish `"ONLINE"` lên `smartgarden/status` (`Retain`), và subscribe 4 topic điều khiển ở `QoS 1`.
+- **`MqttManager.h`**: Đóng gói WiFi auto-reconnect, đồng bộ NTP cho TLS, `WiFiClientSecure` (`setHandshakeTimeout(30)`), `PubSubClient`, chẩn đoán lỗi kết nối, đăng ký **LWT (`smartgarden/status = "OFFLINE"`, `willQos = 1`, `willRetain = true`)**, publish `"ONLINE"` (`Retain`) khi kết nối thành công và subscribe 4 topic điều khiển ở `QoS 1`.
 - **`SmartGardenController.h`**: Điều phối trung tâm chạy logic `AUTO` / `MANUAL`, Hysteresis và cập nhật đồng bộ các topic `.../state` (`Retain = true`).
 - **`sketch.ino`**: Gọn 15 dòng, chỉ khởi tạo `SmartGardenController garden;` và gọi `garden.begin()` / `garden.loop()`.
 
 ### 2.3. Bảo mật EMQX Cloud Serverless (`lab2-broker/`)
-- **Broker:** `t11da10f.ala.asia-southeast1.emqxsl.com` (AWS Singapore).
+- **Broker:** `w1e6b610.ala.asia-southeast1.emqxsl.com` (AWS Singapore).
 - **Mã hóa bắt buộc:** MQTTS TLS cổng **`8883`** (ESP32, MQTTX, MQTT Explorer) và WSS cổng **`8084`**, path `/mqtt` (React Native App). Các cổng không mã hóa (`1883`, `8083`) bị khóa mặc định.
 - **Tách 2 tài khoản & Whitelist ACL (14 topic `smartgarden/#`):**
   - `esp32`: chỉ được `Publish` 5 telemetry (`temperature`, `humidity`, `soil`, `water_level`, `light` ở `QoS 0`) + 4 state (`pump/state`, `growlight/state`, `roof/state`, `mode/state` ở `QoS 0`, `Retain = true`) + `status` (`Retain = true`), và `Subscribe` 4 topic lệnh (`QoS 1`).
   - `mobile_app`: chỉ được `Subscribe` 10 topic dữ liệu/trạng thái trên và `Publish` 4 topic lệnh (`pump/set`, `growlight/set`, `mode/set`, `threshold/soil` ở `QoS 1`).
   - **`All Users -> Deny #`** ở cuối bảng ACL để chặn toàn bộ thao tác sai quyền.
-- **Ghi chú về `smartgarden/status` & LWT:** Trên bản demo hiện tại, `MqttManager.h` gửi `"ONLINE"` (Retain) lên `smartgarden/status` và App vẫn subscribe + ghi nhận trong Live Log, đồng thời **không gắn LWT `"OFFLINE"` khóa cứng UI** để tránh gián đoạn khi thuyết trình nếu Wokwi khởi động chậm. Trong `lab2-broker/TEST_SCENARIOS.md` vẫn giữ đầy đủ kịch bản kiểm thử LWT & `Retain` trên MQTTX / MQTT Explorer.
+- **Cơ chế LWT & `smartgarden/status`:** `MqttManager.h` đăng ký LWT `"OFFLINE"` (`willQos = 1`, `willRetain = true`) và gửi `"ONLINE"` (`Retain`) khi kết nối thành công. Ứng dụng React Native subscribe `smartgarden/status` (`QoS 1`) để hiển thị trạng thái `ESP32 Online`/`ESP32 Offline` trên màn hình **Vườn cây** và **Hệ thống** (chỉ hiển thị thông tin, **không khóa cứng nút điều khiển** để tránh gián đoạn khi thuyết trình).
 
 ### 2.4. Logic vận hành thông minh & An toàn v2.0
 - **Khóa bảo vệ phần cứng máy bơm (ưu tiên tuyệt đối ở cả `AUTO` và `MANUAL`):** Khi `water_level <= 15%`, `ActuatorManager` lập tức ngắt Relay (`OFF`), chặn mọi lệnh bật bơm và phát `smartgarden/pump/state = "OFF"` (`Retain`).
@@ -109,16 +109,21 @@ SmartGarden/
 │   ├── sketch.ino
 │   ├── diagram.json
 │   ├── libraries.txt
-│   └── README.md
+│   ├── README.md
+│   └── evidence/                                   # 3 ảnh minh chứng Wokwi chạy thật
 ├── lab2-broker/                                    # Phần B (20%): EMQX Cloud, ACL & Kịch bản test
 │   ├── README.md
 │   ├── broker-config.template.json
-│   └── TEST_SCENARIOS.md
+│   ├── TEST_SCENARIOS.md
+│   ├── verify-broker.mjs                           # Script kiểm thử tự động 5/5 PASS
+│   ├── test-results.log                            # Nhật ký kiểm thử thật trên EMQX Cloud
+│   └── evidence/                                   # 7 ảnh minh chứng EMQX Console & MQTT Console
 └── lab3-mobile-app/                                # Phần A (60%): Ứng dụng React Native (Expo SDK 58)
     ├── App.js
     ├── app.json
     ├── package.json
     ├── README.md
+    ├── evidence/                                   # 8 ảnh minh chứng giao diện & tính năng App
     └── src/
         ├── constants/
         │   ├── mqttConfig.js
@@ -153,11 +158,11 @@ SmartGarden/
 4. Kiểm tra lại cấu hình mẫu trong [lab2-broker/broker-config.template.json](lab2-broker/broker-config.template.json).
 
 ### Bước 2: Chạy mô phỏng ESP32 trên Wokwi
-1. Mở project Wokwi: https://wokwi.com/projects/482357836790019073
+1. Mở project Wokwi: https://wokwi.com/projects/482624219253073921
 2. Cập nhật tab `diagram.json` từ [lab1-esp32/diagram.json](lab1-esp32/diagram.json) và `libraries.txt` từ [lab1-esp32/libraries.txt](lab1-esp32/libraries.txt).
 3. Tạo lần lượt **6 tab file `.h`** trên Wokwi (`Config.h`, `SensorManager.h`, `ActuatorManager.h`, `DisplayManager.h`, `MqttManager.h`, `SmartGardenController.h`) và copy nội dung từ `lab1-esp32/`.
 4. Dán nội dung [lab1-esp32/sketch.ino](lab1-esp32/sketch.ino) vào tab `sketch.ino`.
-5. File [lab1-esp32/Config.h](lab1-esp32/Config.h) đã điền sẵn thông số tài khoản ESP32 (`MQTT_HOST = "t11da10f.ala.asia-southeast1.emqxsl.com"`, `MQTT_PORT = 8883`, `MQTT_USER = "esp32"`, `MQTT_PASSWORD = "esp32"`), còn tài khoản App (`username: "mobile_app"`, `password: "mobile_app"`, WSS `:8084/mqtt`) đã điền sẵn tại [lab3-mobile-app/src/constants/mqttConfig.js](lab3-mobile-app/src/constants/mqttConfig.js). Chỉ cần sửa lại nếu bạn tạo Deployment EMQX mới.
+5. File [lab1-esp32/Config.h](lab1-esp32/Config.h) đã điền sẵn thông số tài khoản ESP32 (`MQTT_HOST = "w1e6b610.ala.asia-southeast1.emqxsl.com"`, `MQTT_PORT = 8883`, `MQTT_USER = "esp32"`, `MQTT_PASSWORD = "esp32"`), còn tài khoản App (`username: "mobile_app"`, `password: "mobile_app"`, WSS `:8084/mqtt`) đã điền sẵn tại [lab3-mobile-app/src/constants/mqttConfig.js](lab3-mobile-app/src/constants/mqttConfig.js). Chỉ cần sửa lại nếu bạn tạo Deployment EMQX mới.
 6. Nhấn **Start Simulation** và quan sát Serial Monitor hiện `[MQTT] EMQX MQTT CONNECTED!`.
 
 ### Bước 3: Cài đặt & chạy App React Native (Expo)
@@ -171,7 +176,7 @@ npx expo start
 
 - **Chạy trên điện thoại Android:** Mở **Expo Go** $\rightarrow$ quét mã QR hiện trên terminal *(điện thoại và máy tính dùng chung WiFi; nếu khác mạng có thể chạy `npx expo start --tunnel`)*.
 - **Chạy trên trình duyệt Web:** Nhấn phím **`w`** trong terminal sau khi `npx expo start` chạy, hoặc chạy `npx expo start --web`.
-- File [lab3-mobile-app/src/constants/mqttConfig.js](lab3-mobile-app/src/constants/mqttConfig.js) đã điền sẵn `MQTT_BROKER_CONFIG` (`host: "t11da10f.ala.asia-southeast1.emqxsl.com"`, `port: 8084`, `path: "/mqtt"`, `username: "mobile_app"`, `password: "mobile_app"`). Chỉ sửa lại khi bạn đổi sang Broker mới.
+- File [lab3-mobile-app/src/constants/mqttConfig.js](lab3-mobile-app/src/constants/mqttConfig.js) đã điền sẵn `MQTT_BROKER_CONFIG` (`host: "w1e6b610.ala.asia-southeast1.emqxsl.com"`, `port: 8084`, `path: "/mqtt"`, `username: "mobile_app"`, `password: "mobile_app"`). Chỉ sửa lại khi bạn đổi sang Broker mới.
 
 ---
 
@@ -185,4 +190,4 @@ npx expo start
 | 4 | **Khóa an toàn bơm `<= 15%`** | Kéo HC-SR04 ra xa `>= 87cm` (mực nước `<= 15%`) ở cả `AUTO` và `MANUAL` | ESP32 ngắt Relay ngay, gửi `pump/state = "OFF"`; App hiện banner cảnh báo đỏ và khóa nút bật bơm. |
 | 5 | **Validation & Đổi ngưỡng (`Settings`)** | Vào tab **Cài đặt**, nhập `""`, `"abc"`, `"-5"`, `"101"` rồi nhập `"40"` và bấm Lưu | Các giá trị sai bị báo lỗi đỏ tại chỗ và chặn gửi; `"40"` publish `QoS 1` thành công và cập nhật dải Hysteresis thành `< 40% / >= 55%`. |
 | 6 | **Mất kết nối Broker & Auto-Reconnect** | Vào tab **Kết nối** $\rightarrow$ bấm **Ngắt kết nối** (hoặc tắt WiFi điện thoại) rồi bấm **Kết nối lại** | Khi mất kết nối Broker, banner chuyển đỏ và toàn bộ nút điều khiển trên App bị khóa; khi kết nối lại nhận ngay trạng thái `Retain` mới nhất. |
-| 7 | **Kiểm thử Retain, ACL & LWT (Lab 2)** | Dùng **MQTTX / MQTT Explorer** theo [lab2-broker/TEST_SCENARIOS.md](lab2-broker/TEST_SCENARIOS.md) | Client mới subscribe nhận ngay gói `Retained`; publish chéo quyền (`mobile_app` gửi `temperature`) bị Broker từ chối; nếu test LWT bằng MQTTX (`willTopic: smartgarden/status`, `willPayload: OFFLINE`, `willRetain: true`), ngắt kết nối đột ngột sẽ thấy Broker phát `"OFFLINE"`. |
+| 7 | **Kiểm thử Retain, ACL & LWT (Lab 2)** | Dùng **MQTTX / MQTT Explorer** theo [lab2-broker/TEST_SCENARIOS.md](lab2-broker/TEST_SCENARIOS.md) và test bấm **Stop Simulation** trên Wokwi | Client mới subscribe nhận ngay gói `Retained`; publish chéo quyền (`mobile_app` gửi `temperature`) bị Broker từ chối; khi ngắt ESP32 đột ngột trên Wokwi, Broker tự phát `"OFFLINE"` (`Retain`) lên `smartgarden/status` và App cập nhật nhãn `ESP32 Offline`. |

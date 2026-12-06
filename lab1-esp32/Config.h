@@ -4,7 +4,7 @@
 #include <DHT.h>
 
 // =====================================================
-// Config.h - Cau hinh tap trung Smart Garden v2.0 (OOP)
+// Config.h - Cau hinh tap trung Smart Garden (OOP)
 // =====================================================
 
 namespace GardenConfig {
@@ -29,7 +29,7 @@ namespace GardenConfig {
   static const char* const WIFI_SSID     = "Wokwi-GUEST";
   static const char* const WIFI_PASSWORD = "";
 
-  static const char* const MQTT_HOST     = "t11da10f.ala.asia-southeast1.emqxsl.com";
+  static const char* const MQTT_HOST     = "w1e6b610.ala.asia-southeast1.emqxsl.com";
   static constexpr uint16_t MQTT_PORT    = 8883;
   static const char* const MQTT_USER     = "esp32";
   static const char* const MQTT_PASSWORD = "esp32";

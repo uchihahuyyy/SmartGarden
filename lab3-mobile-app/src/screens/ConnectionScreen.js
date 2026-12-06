@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -10,7 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { MQTT_BROKER_CONFIG } from '../constants/mqttConfig';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { COLORS, LAYOUT, RADIUS, SHADOWS, SPACING } from '../constants/theme';
 import { mqttClientService } from '../services/MqttClientService';
 import ConnectionBanner from '../components/ConnectionBanner';
 
@@ -22,8 +22,46 @@ const DIR_BADGE = {
   ERR: { bg: 'rgba(248, 113, 113, 0.2)', text: '#F87171' },
 };
 
+const LOG_FILTERS = [
+  { key: 'ALL', label: 'Tất cả' },
+  { key: 'PUB', label: 'Lệnh gửi' },
+  { key: 'STATE', label: 'Trạng thái' },
+  { key: 'SENSOR', label: 'Cảm biến' },
+  { key: 'SYS', label: 'Hệ thống' },
+];
+
+function matchesFilter(item, filterKey) {
+  if (filterKey === 'ALL') return true;
+  if (filterKey === 'PUB') return item.direction === 'PUB';
+  if (filterKey === 'STATE') {
+    return (
+      item.direction === 'SUB' &&
+      (item.meta === 'RETAIN' ||
+        item.topic.endsWith('/state') ||
+        item.topic.endsWith('/status'))
+    );
+  }
+  if (filterKey === 'SENSOR') {
+    return (
+      item.direction === 'SUB' &&
+      !item.topic.endsWith('/state') &&
+      !item.topic.endsWith('/status')
+    );
+  }
+  if (filterKey === 'SYS') {
+    return (
+      item.direction === 'SYS' ||
+      item.direction === 'ERR' ||
+      item.direction === 'DEMO'
+    );
+  }
+  return true;
+}
+
 export default function ConnectionScreen() {
   const [garden, setGarden] = useState(() => mqttClientService.getState());
+  const [activeFilter, setActiveFilter] = useState('ALL');
+  const [pausedSnapshot, setPausedSnapshot] = useState(null);
 
   useEffect(() => {
     return mqttClientService.subscribe((nextState) => {
@@ -31,150 +69,329 @@ export default function ConnectionScreen() {
     });
   }, []);
 
+  const isPaused = pausedSnapshot !== null;
+  const sourceLogs = isPaused ? pausedSnapshot : garden.logs;
+
+  const filterCounts = useMemo(() => {
+    const counts = {};
+    LOG_FILTERS.forEach((f) => {
+      counts[f.key] = sourceLogs.filter((item) =>
+        matchesFilter(item, f.key)
+      ).length;
+    });
+    return counts;
+  }, [sourceLogs]);
+
+  const visibleLogs = useMemo(
+    () => sourceLogs.filter((item) => matchesFilter(item, activeFilter)),
+    [sourceLogs, activeFilter]
+  );
+
+  const handleTogglePause = () => {
+    if (isPaused) {
+      setPausedSnapshot(null);
+    } else {
+      setPausedSnapshot(garden.logs);
+    }
+  };
+
+  const handleClearLogs = () => {
+    setPausedSnapshot(null);
+    mqttClientService.clearLogs();
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Canopy Header */}
-        <View style={styles.heroHeader}>
-          <Text style={styles.heroEyebrow}>NETWORK & DIAGNOSTICS</Text>
-          <Text style={styles.heroTitle}>Hệ thống & Nhật ký MQTT</Text>
-          <Text style={styles.heroSub}>
-            Giám sát kết nối EMQX Cloud WSS và gói tin thời gian thực
-          </Text>
-        </View>
+        <View style={styles.container}>
+          {/* Canopy Header */}
+          <View style={[styles.heroHeader, SHADOWS.hero]}>
+            <View style={styles.heroDecorCircle} />
+            <View style={styles.brandRow}>
+              <View style={styles.brandIconWrap}>
+                <Ionicons name="pulse" size={13} color={COLORS.mintBright} />
+              </View>
+              <Text style={styles.heroEyebrow}>SMART GARDEN · MQTT</Text>
+            </View>
+            <Text style={styles.heroTitle}>Kết nối &amp; Nhật ký MQTT</Text>
+            <Text style={styles.heroSub}>
+              Theo dõi kết nối EMQX Cloud WSS và bản tin truyền nhận theo thời gian thực
+            </Text>
+          </View>
 
-        <ConnectionBanner
-          status={garden.connectionStatus}
-          reconnectAttempts={garden.reconnectAttempts}
-          onReconnectPress={() => mqttClientService.reconnectNow()}
-        />
-
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Thông số kết nối Broker</Text>
-
-          <InfoRow label="Host" value={MQTT_BROKER_CONFIG.host} />
-          <InfoRow
-            label="Giao thức / Cổng"
-            value={`WSS :${MQTT_BROKER_CONFIG.port}${MQTT_BROKER_CONFIG.path}`}
+          <ConnectionBanner
+            status={garden.connectionStatus}
+            reconnectAttempts={garden.reconnectAttempts}
+            onReconnectPress={() => mqttClientService.reconnectNow()}
           />
-          <InfoRow label="Tài khoản (ACL)" value={MQTT_BROKER_CONFIG.username} />
-          <InfoRow label="Client ID" value={garden.clientId} />
-          <InfoRow
-            label="Số lần thử reconnect"
-            value={String(garden.reconnectAttempts)}
-            isLast={!garden.lastError}
-          />
-          {garden.lastError ? (
+
+          <View style={[styles.card, SHADOWS.card]}>
+            <View style={styles.cardHeader}>
+              <View style={styles.cardIconWrap}>
+                <Ionicons
+                  name="server-outline"
+                  size={18}
+                  color={COLORS.primary}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.cardTitle}>Thông tin kết nối Broker</Text>
+                <Text style={styles.cardSub}>
+                  EMQX Cloud Serverless · Bảo mật WSS
+                </Text>
+              </View>
+            </View>
+
             <InfoRow
-              label="Lỗi gần nhất"
-              value={garden.lastError}
-              valueColor={COLORS.danger}
-              isLast
+              icon="globe-outline"
+              label="Máy chủ (Host)"
+              value={MQTT_BROKER_CONFIG.host}
             />
-          ) : null}
-
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1, paddingRight: SPACING.sm }}>
-              <Text style={styles.switchTitle}>Tự động kết nối lại</Text>
-              <Text style={styles.switchSub}>
-                Thử kết nối lại mỗi {MQTT_BROKER_CONFIG.reconnectDelayMs / 1000}s khi rớt mạng
-              </Text>
-            </View>
-            <Switch
-              value={garden.autoReconnect}
-              onValueChange={(val) => mqttClientService.setAutoReconnect(val)}
-              trackColor={{ false: '#CBD5E1', true: '#86EFAC' }}
-              thumbColor={garden.autoReconnect ? COLORS.primary : '#F8FAFC'}
+            <InfoRow
+              icon="lock-closed-outline"
+              label="Giao thức / Cổng"
+              value={`WSS :${MQTT_BROKER_CONFIG.port}${MQTT_BROKER_CONFIG.path}`}
             />
-          </View>
+            <InfoRow
+              icon="person-outline"
+              label="Tài khoản (ACL)"
+              value={MQTT_BROKER_CONFIG.username}
+            />
+            <InfoRow
+              icon="finger-print-outline"
+              label="Mã kết nối (Client ID)"
+              value={garden.clientId}
+            />
+            <InfoRow
+              icon="hardware-chip-outline"
+              label="Trạng thái ESP32"
+              value={
+                garden.deviceStatus === 'ONLINE'
+                  ? 'Trực tuyến (ONLINE)'
+                  : garden.deviceStatus === 'OFFLINE'
+                  ? 'Ngoại tuyến (OFFLINE)'
+                  : 'Đang chờ tín hiệu...'
+              }
+              valueColor={
+                garden.deviceStatus === 'ONLINE'
+                  ? COLORS.success
+                  : garden.deviceStatus === 'OFFLINE'
+                  ? COLORS.warning
+                  : COLORS.textSecondary
+              }
+            />
+            <InfoRow
+              icon="repeat-outline"
+              label="Số lần kết nối lại"
+              value={String(garden.reconnectAttempts)}
+              isLast={!garden.lastError}
+            />
+            {garden.lastError ? (
+              <InfoRow
+                icon="alert-circle-outline"
+                label="Lỗi gần nhất"
+                value={garden.lastError}
+                valueColor={COLORS.danger}
+                isLast
+              />
+            ) : null}
 
-          <View style={styles.btnRow}>
-            <TouchableOpacity
-              style={[styles.btn, styles.btnPrimary]}
-              onPress={() => mqttClientService.reconnectNow()}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="refresh" size={16} color="#FFFFFF" />
-              <Text style={styles.btnPrimaryText}>Kết nối lại</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.btn,
-                styles.btnOutline,
-                !garden.isConnected && styles.btnDisabled,
-              ]}
-              disabled={!garden.isConnected}
-              onPress={() => mqttClientService.disconnect()}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="power-outline" size={16} color={COLORS.danger} />
-              <Text style={styles.btnOutlineText}>Ngắt kết nối</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Terminal Dark Log Card */}
-        <View style={styles.terminalCard}>
-          <View style={styles.logHeader}>
-            <View style={styles.logTitleRow}>
-              <Ionicons name="terminal-outline" size={17} color={COLORS.mint} />
-              <Text style={styles.terminalTitle}>
-                LIVE MQTT CONSOLE ({garden.logs.length})
-              </Text>
+            <View style={styles.switchRow}>
+              <View style={{ flex: 1, paddingRight: SPACING.sm }}>
+                <Text style={styles.switchTitle}>Tự động kết nối lại</Text>
+                <Text style={styles.switchSub}>
+                  Thử kết nối lại mỗi {MQTT_BROKER_CONFIG.reconnectDelayMs / 1000}s khi mất mạng
+                </Text>
+              </View>
+              <Switch
+                value={garden.autoReconnect}
+                onValueChange={(val) => mqttClientService.setAutoReconnect(val)}
+                trackColor={{ false: '#CBD5E1', true: '#86EFAC' }}
+                thumbColor={garden.autoReconnect ? COLORS.primary : '#F8FAFC'}
+              />
             </View>
-            <TouchableOpacity
-              onPress={() => mqttClientService.clearLogs()}
-              style={styles.clearBtn}
-            >
-              <Text style={styles.clearBtnText}>Xóa log</Text>
-            </TouchableOpacity>
+
+            <View style={styles.btnRow}>
+              <TouchableOpacity
+                style={[styles.btn, styles.btnPrimary]}
+                onPress={() => mqttClientService.reconnectNow()}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="refresh" size={16} color="#FFFFFF" />
+                <Text style={styles.btnPrimaryText}>Kết nối lại</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.btn,
+                  styles.btnOutline,
+                  !garden.isConnected && styles.btnDisabled,
+                ]}
+                disabled={!garden.isConnected}
+                onPress={() => mqttClientService.disconnect()}
+                activeOpacity={0.85}
+              >
+                <Ionicons
+                  name="power-outline"
+                  size={16}
+                  color={COLORS.danger}
+                />
+                <Text style={styles.btnOutlineText}>Ngắt kết nối</Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
-          {garden.logs.length === 0 ? (
-            <Text style={styles.emptyText}>Chưa có sự kiện MQTT nào.</Text>
-          ) : (
-            garden.logs.map((item) => {
-              const badge = DIR_BADGE[item.direction] || DIR_BADGE.SYS;
-              return (
-                <View key={item.id} style={styles.logItem}>
-                  <View style={styles.logTop}>
-                    <View style={styles.logLeft}>
-                      <View
-                        style={[styles.dirBadge, { backgroundColor: badge.bg }]}
-                      >
-                        <Text style={[styles.dirText, { color: badge.text }]}>
-                          {item.direction}
-                        </Text>
-                      </View>
-                      {item.meta ? (
-                        <View style={styles.metaBadge}>
-                          <Text style={styles.metaText}>{item.meta}</Text>
+          {/* Terminal Dark Log Card */}
+          <View style={[styles.terminalCard, SHADOWS.hero]}>
+            <View style={styles.logHeader}>
+              <View style={styles.logTitleRow}>
+                <View
+                  style={[
+                    styles.liveDot,
+                    {
+                      backgroundColor: isPaused
+                        ? '#FBBF24'
+                        : garden.isConnected
+                        ? COLORS.mintBright
+                        : '#F87171',
+                    },
+                  ]}
+                />
+                <Ionicons
+                  name="terminal-outline"
+                  size={16}
+                  color={COLORS.mintBright}
+                />
+                <Text style={styles.terminalTitle}>
+                  Nhật ký bản tin MQTT ({visibleLogs.length})
+                </Text>
+              </View>
+
+              <View style={styles.logActions}>
+                <TouchableOpacity
+                  onPress={handleTogglePause}
+                  style={[
+                    styles.actionChip,
+                    isPaused && styles.actionChipActive,
+                  ]}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name={isPaused ? 'play' : 'pause'}
+                    size={12}
+                    color={isPaused ? COLORS.canopy : COLORS.mintSoft}
+                  />
+                  <Text
+                    style={[
+                      styles.actionChipText,
+                      isPaused && styles.actionChipTextActive,
+                    ]}
+                  >
+                    {isPaused ? 'Tiếp tục' : 'Tạm dừng'}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={handleClearLogs}
+                  style={styles.clearBtn}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.clearBtnText}>Xóa</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Filter Pills */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filterRow}
+            >
+              {LOG_FILTERS.map((f) => {
+                const selected = activeFilter === f.key;
+                return (
+                  <TouchableOpacity
+                    key={f.key}
+                    style={[
+                      styles.filterPill,
+                      selected && styles.filterPillActive,
+                    ]}
+                    onPress={() => setActiveFilter(f.key)}
+                    activeOpacity={0.8}
+                  >
+                    <Text
+                      style={[
+                        styles.filterText,
+                        selected && styles.filterTextActive,
+                      ]}
+                    >
+                      {f.label} ({filterCounts[f.key] ?? 0})
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            {isPaused ? (
+              <View style={styles.pauseNotice}>
+                <Ionicons name="pause-circle" size={14} color="#FCD34D" />
+                <Text style={styles.pauseNoticeText}>
+                  Đang tạm dừng cuộn nhật ký để quan sát (dữ liệu vẫn nhận ngầm).
+                </Text>
+              </View>
+            ) : null}
+
+            {visibleLogs.length === 0 ? (
+              <Text style={styles.emptyText}>
+                Chưa có bản tin nào trong mục &quot;
+                {LOG_FILTERS.find((f) => f.key === activeFilter)?.label}&quot;.
+              </Text>
+            ) : (
+              visibleLogs.map((item) => {
+                const badge = DIR_BADGE[item.direction] || DIR_BADGE.SYS;
+                return (
+                  <View key={item.id} style={styles.logItem}>
+                    <View style={styles.logTop}>
+                      <View style={styles.logLeft}>
+                        <View
+                          style={[styles.dirBadge, { backgroundColor: badge.bg }]}
+                        >
+                          <Text style={[styles.dirText, { color: badge.text }]}>
+                            {item.direction}
+                          </Text>
                         </View>
-                      ) : null}
+                        {item.meta ? (
+                          <View style={styles.metaBadge}>
+                            <Text style={styles.metaText}>{item.meta}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      <Text style={styles.logTime}>{item.time}</Text>
                     </View>
-                    <Text style={styles.logTime}>{item.time}</Text>
-                  </View>
 
-                  <Text style={styles.logTopic}>{item.topic}</Text>
-                  <Text style={styles.logPayload}>{item.payload}</Text>
-                </View>
-              );
-            })
-          )}
+                    <Text style={styles.logTopic}>{item.topic}</Text>
+                    <Text style={styles.logPayload}>{item.payload}</Text>
+                  </View>
+                );
+              })
+            )}
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function InfoRow({ label, value, valueColor, isLast = false }) {
+function InfoRow({ icon, label, value, valueColor, isLast = false }) {
   return (
     <View style={[styles.infoRow, isLast && { borderBottomWidth: 0 }]}>
-      <Text style={styles.infoLabel}>{label}</Text>
+      <View style={styles.infoLabelWrap}>
+        <Ionicons name={icon} size={14} color={COLORS.textMuted} />
+        <Text style={styles.infoLabel}>{label}</Text>
+      </View>
       <Text
         style={[
           styles.infoValue,
@@ -193,32 +410,66 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  content: {
-    padding: SPACING.md,
-    paddingBottom: 105,
+  scrollContent: {
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
+    paddingBottom: 108,
+  },
+  container: {
+    width: '100%',
+    maxWidth: LAYOUT.maxWidth,
+    alignSelf: 'center',
   },
   heroHeader: {
     backgroundColor: COLORS.canopy,
     borderRadius: RADIUS.xl,
     padding: SPACING.lg,
     marginBottom: SPACING.md,
+    overflow: 'hidden',
+    position: 'relative',
+    borderWidth: 1,
+    borderColor: COLORS.canopyBorder,
   },
-  heroEyebrow: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    letterSpacing: 1.1,
-    color: COLORS.mint,
+  heroDecorCircle: {
+    position: 'absolute',
+    right: -35,
+    top: -35,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(110, 231, 183, 0.09)',
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginBottom: 4,
   },
+  brandIconWrap: {
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    backgroundColor: 'rgba(110, 231, 183, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroEyebrow: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    color: COLORS.mintBright,
+  },
   heroTitle: {
-    fontSize: 21,
+    fontSize: 23,
     fontWeight: '800',
     color: COLORS.textOnDark,
+    letterSpacing: -0.3,
   },
   heroSub: {
     fontSize: 12.5,
     color: COLORS.textOnDarkMuted,
-    marginTop: 4,
+    marginTop: 5,
+    lineHeight: 18,
   },
   card: {
     backgroundColor: COLORS.surface,
@@ -228,20 +479,43 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     marginBottom: SPACING.md,
   },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginBottom: SPACING.sm,
+  },
+  cardIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cardTitle: {
     fontSize: 15.5,
     fontWeight: '800',
     color: COLORS.textPrimary,
-    marginBottom: SPACING.xs,
+  },
+  cardSub: {
+    fontSize: 11.5,
+    color: COLORS.textMuted,
+    marginTop: 1,
   },
   infoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 9,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
     gap: SPACING.sm,
+  },
+  infoLabelWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   infoLabel: {
     fontSize: 12,
@@ -259,8 +533,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: SPACING.md,
-    paddingTop: SPACING.sm,
+    marginTop: SPACING.sm,
+    paddingTop: SPACING.md,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
   },
@@ -285,7 +559,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 11,
+    paddingVertical: 12,
     borderRadius: RADIUS.md,
   },
   btnPrimary: {
@@ -320,6 +594,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
     marginBottom: SPACING.sm,
   },
   logTitleRow: {
@@ -327,39 +603,115 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
   },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
   terminalTitle: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '800',
-    letterSpacing: 0.5,
     color: COLORS.textOnDark,
+  },
+  logActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  actionChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.terminalSurface,
+    borderWidth: 1,
+    borderColor: COLORS.terminalBorder,
+  },
+  actionChipActive: {
+    backgroundColor: '#FBBF24',
+    borderColor: '#FBBF24',
+  },
+  actionChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.mintSoft,
+  },
+  actionChipTextActive: {
+    color: COLORS.canopy,
   },
   clearBtn: {
     paddingHorizontal: 10,
     paddingVertical: 5,
-    backgroundColor: '#1E2D27',
-    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.terminalSurface,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    borderColor: COLORS.terminalBorder,
   },
   clearBtnText: {
-    fontSize: 11.5,
+    fontSize: 11,
     fontWeight: '700',
     color: COLORS.textOnDarkMuted,
   },
+  filterRow: {
+    gap: 6,
+    paddingBottom: SPACING.sm,
+  },
+  filterPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.terminalSurface,
+    borderWidth: 1,
+    borderColor: COLORS.terminalBorder,
+  },
+  filterPillActive: {
+    backgroundColor: 'rgba(110, 231, 183, 0.18)',
+    borderColor: COLORS.mintBright,
+  },
+  filterText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.textOnDarkMuted,
+  },
+  filterTextActive: {
+    color: COLORS.mintBright,
+  },
+  pauseNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(251, 191, 36, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(251, 191, 36, 0.3)',
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginBottom: SPACING.xs,
+  },
+  pauseNoticeText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#FDE68A',
+  },
   emptyText: {
-    fontSize: 13,
+    fontSize: 12.5,
     color: COLORS.textOnDarkMuted,
     textAlign: 'center',
     paddingVertical: SPACING.md,
   },
   logItem: {
-    paddingVertical: 9,
+    paddingVertical: 10,
     borderTopWidth: 1,
-    borderTopColor: '#1E2D27',
+    borderTopColor: COLORS.terminalBorder,
   },
   logTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 3,
+    marginBottom: 4,
   },
   logLeft: {
     flexDirection: 'row',
@@ -389,6 +741,7 @@ const styles = StyleSheet.create({
   logTime: {
     fontSize: 11,
     color: COLORS.textOnDarkMuted,
+    fontVariant: ['tabular-nums'],
   },
   logTopic: {
     fontSize: 12,

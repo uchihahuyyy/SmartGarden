@@ -21,7 +21,7 @@ function formatTime(date = new Date()) {
 
 function generateClientId() {
   const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
-  return `smartgarden_v2_${rand}`;
+  return `smartgarden_app_${rand}`;
 }
 
 /**
@@ -37,6 +37,7 @@ export class MqttClientService {
     this.thresholdPolicy = new ThresholdPolicy();
     this.demoSimulator = new DemoSimulator(this.thresholdPolicy);
     this.hasReceivedLiveTelemetry = false;
+    this.liveSnapshot = null;
     this.state = new GardenState({ clientId: generateClientId() });
   }
 
@@ -122,7 +123,7 @@ export class MqttClientService {
         type: 'danger',
         icon: 'warning',
         title: 'Cảnh báo cạn nước: Đã KHÓA máy bơm!',
-        message: `Mực nước bồn giảm còn ${water}% (≤ ${GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT}%). Hệ thống bắt buộc ngắt Relay và khóa bật bơm ở cả AUTO & MANUAL.`,
+        message: `Mực nước bồn giảm còn ${water}% (≤ ${GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT}%). Hệ thống đã tự động ngắt bơm và khóa thao tác bật ở cả chế độ Tự động & Thủ công.`,
         source: sourceLabel,
         time: formatTime(),
       };
@@ -159,7 +160,7 @@ export class MqttClientService {
             ? closed
               ? `Nhiệt độ tăng lên ${temp.toFixed(1)}°C (≥ ${GARDEN_LIMITS.ROOF_CLOSE_TEMP_C}°C), tự động kéo mái che bảo vệ cây.`
               : `Nhiệt độ hạ xuống ${temp.toFixed(1)}°C (≤ ${GARDEN_LIMITS.ROOF_OPEN_TEMP_C}°C), tự động mở mái che đón nắng.`
-            : 'Trạng thái Servo mái che vừa được cập nhật.',
+            : 'Trạng thái mái che vừa được cập nhật.',
         source: sourceLabel,
         time: formatTime(),
       };
@@ -178,8 +179,8 @@ export class MqttClientService {
           nextDevices.mode === 'AUTO' && soil !== null
             ? isOn
               ? `Độ ẩm đất giảm còn ${soil}% (< ${soilThreshold}%) và bồn còn ${water ?? '--'}% nước.`
-              : `Độ ẩm đất đạt ${soil}% (≥ ngưỡng tắt Hysteresis ${offAt}%).`
-            : `Đã chuyển máy bơm sang ${nextDevices.pump} ở chế độ MANUAL.`,
+              : `Độ ẩm đất đạt ${soil}% (≥ mức ngừng tưới ${offAt}%), hệ thống tự động tắt máy bơm.`
+            : `Đã chuyển máy bơm sang ${isOn ? 'BẬT' : 'TẮT'} ở chế độ Thủ công.`,
         source: sourceLabel,
         time: formatTime(),
       };
@@ -198,7 +199,7 @@ export class MqttClientService {
             ? isOn
               ? `Ánh sáng giảm xuống ${light}% (< ${GARDEN_LIMITS.LIGHT_ON_THRESHOLD}%), tự động bổ sung ánh sáng.`
               : `Ánh sáng đạt ${light}% (≥ ${GARDEN_LIMITS.LIGHT_OFF_THRESHOLD}%), tự động tắt đèn tiết kiệm điện.`
-            : `Đã điều khiển đèn quang hợp sang ${nextDevices.growLight} ở chế độ MANUAL.`,
+            : `Đã điều khiển đèn quang hợp sang ${isOn ? 'BẬT' : 'TẮT'} ở chế độ Thủ công.`,
         source: sourceLabel,
         time: formatTime(),
       };
@@ -241,9 +242,35 @@ export class MqttClientService {
   setDemoMode(enabled) {
     const nextEnabled = Boolean(enabled);
     if (!nextEnabled) {
-      this._emit({ demoMode: false, activeEvent: null });
-      this._appendLog('DEMO', 'simulator', 'Đã tắt Demo Mode — quay lại dữ liệu Wokwi.');
+      const restored = this.liveSnapshot
+        ? {
+            telemetry: this.liveSnapshot.telemetry,
+            history: this.liveSnapshot.history,
+            devices: this.liveSnapshot.devices,
+            soilThreshold: this.liveSnapshot.soilThreshold,
+            lastUpdatedAt: this.liveSnapshot.lastUpdatedAt,
+          }
+        : {};
+      this.liveSnapshot = null;
+      this._emit({ demoMode: false, activeEvent: null, ...restored });
+      this._appendLog('DEMO', 'simulator', 'Đã tắt chế độ mô phỏng — quay lại dữ liệu ESP32.');
       return;
+    }
+
+    if (!this.state.demoMode) {
+      this.liveSnapshot = {
+        telemetry: { ...this.state.telemetry },
+        history: {
+          temperature: [...this.state.history.temperature],
+          humidity: [...this.state.history.humidity],
+          soil: [...this.state.history.soil],
+          waterLevel: [...this.state.history.waterLevel],
+          light: [...this.state.history.light],
+        },
+        devices: { ...this.state.devices },
+        soilThreshold: this.state.soilThreshold,
+        lastUpdatedAt: this.state.lastUpdatedAt,
+      };
     }
 
     // Khoi tao bo gia tri sat nguong khi chua co du lieu de chi can bam 1-2 lan la thay hieu ung
@@ -261,16 +288,26 @@ export class MqttClientService {
       soilThreshold: this.state.soilThreshold,
     });
 
+    const emptyHistory = {
+      temperature: [],
+      humidity: [],
+      soil: [],
+      waterLevel: [],
+      light: [],
+    };
+    const nextHistory = GardenState.pushHistory(emptyHistory, baseTelemetry);
+
     this._emit({
       demoMode: true,
       telemetry: baseTelemetry,
+      history: nextHistory,
       devices: nextDevices,
       lastUpdatedAt: formatTime(),
     });
     this._appendLog(
       'DEMO',
       'simulator',
-      'Đã bật Demo Mode (AUTO) — tăng/giảm 5 thông số ngay trên App để test.'
+      'Đã bật chế độ mô phỏng (Tự động) — tăng/giảm 5 thông số ngay trên ứng dụng.'
     );
   }
 
@@ -316,11 +353,14 @@ export class MqttClientService {
       prevTelemetry,
       nextTelemetry,
       this.state.soilThreshold,
-      'Demo Simulator'
+      'Chế độ mô phỏng'
     );
+
+    const nextHistory = GardenState.pushHistory(this.state.history, nextTelemetry);
 
     this._emit({
       telemetry: nextTelemetry,
+      history: nextHistory,
       devices: nextDevices,
       lastUpdatedAt: formatTime(),
       activeEvent: event ?? this.state.activeEvent,
@@ -566,8 +606,61 @@ export class MqttClientService {
 
     this._appendLog('SUB', topic, rawPayload, retainLabel);
 
-    // Khi dang bat Demo Simulator, khong de goi tin Wokwi ghi de len gia tri dang demo
+    // Khi dang bat che do Mo phong, van cap nhat ngam vao liveSnapshot de khi thoat khoi phuc du lieu that moi nhat
     if (this.state.demoMode) {
+      if (this.liveSnapshot) {
+        const snapPatch = {};
+        if (topic === TELEMETRY_TOPICS.TEMPERATURE) {
+          const val = parseFloat(rawPayload);
+          if (!Number.isNaN(val)) {
+            this.liveSnapshot.telemetry.temperature = val;
+            snapPatch.temperature = val;
+            this.hasReceivedLiveTelemetry = true;
+          }
+        } else if (topic === TELEMETRY_TOPICS.HUMIDITY) {
+          const val = parseFloat(rawPayload);
+          if (!Number.isNaN(val)) {
+            this.liveSnapshot.telemetry.humidity = val;
+            snapPatch.humidity = val;
+            this.hasReceivedLiveTelemetry = true;
+          }
+        } else if (topic === TELEMETRY_TOPICS.SOIL) {
+          const val = parseInt(rawPayload, 10);
+          if (!Number.isNaN(val)) {
+            this.liveSnapshot.telemetry.soil = val;
+            snapPatch.soil = val;
+            this.hasReceivedLiveTelemetry = true;
+          }
+        } else if (topic === TELEMETRY_TOPICS.WATER_LEVEL) {
+          const val = parseInt(rawPayload, 10);
+          if (!Number.isNaN(val)) {
+            this.liveSnapshot.telemetry.waterLevel = val;
+            snapPatch.waterLevel = val;
+            this.hasReceivedLiveTelemetry = true;
+          }
+        } else if (topic === TELEMETRY_TOPICS.LIGHT) {
+          const val = parseInt(rawPayload, 10);
+          if (!Number.isNaN(val)) {
+            this.liveSnapshot.telemetry.light = val;
+            snapPatch.light = val;
+            this.hasReceivedLiveTelemetry = true;
+          }
+        } else if (topic === STATE_TOPICS.PUMP_STATE && (upperPayload === 'ON' || upperPayload === 'OFF')) {
+          this.liveSnapshot.devices.pump = upperPayload;
+        } else if (topic === STATE_TOPICS.GROWLIGHT_STATE && (upperPayload === 'ON' || upperPayload === 'OFF')) {
+          this.liveSnapshot.devices.growLight = upperPayload;
+        } else if (topic === STATE_TOPICS.ROOF_STATE && (upperPayload === 'OPEN' || upperPayload === 'CLOSED')) {
+          this.liveSnapshot.devices.roof = upperPayload;
+        } else if (topic === STATE_TOPICS.MODE_STATE && (upperPayload === 'AUTO' || upperPayload === 'MANUAL')) {
+          this.liveSnapshot.devices.mode = upperPayload;
+        } else if (topic === STATE_TOPICS.DEVICE_STATUS && (upperPayload === 'ONLINE' || upperPayload === 'OFFLINE')) {
+          this._emit({ deviceStatus: upperPayload });
+        }
+        if (Object.keys(snapPatch).length > 0) {
+          this.liveSnapshot.history = GardenState.pushHistory(this.liveSnapshot.history, snapPatch);
+          this.liveSnapshot.lastUpdatedAt = formatTime();
+        }
+      }
       return;
     }
 
@@ -577,34 +670,52 @@ export class MqttClientService {
     const nextTelemetry = { ...this.state.telemetry };
     const nextDevices = { ...this.state.devices };
     let nextDeviceStatus = this.state.deviceStatus;
+    const historyPatch = {};
 
     switch (topic) {
       case TELEMETRY_TOPICS.TEMPERATURE: {
         const val = parseFloat(rawPayload);
         if (!Number.isNaN(val)) {
           nextTelemetry.temperature = val;
+          historyPatch.temperature = val;
           this.hasReceivedLiveTelemetry = true;
         }
         break;
       }
       case TELEMETRY_TOPICS.HUMIDITY: {
         const val = parseFloat(rawPayload);
-        if (!Number.isNaN(val)) nextTelemetry.humidity = val;
+        if (!Number.isNaN(val)) {
+          nextTelemetry.humidity = val;
+          historyPatch.humidity = val;
+          this.hasReceivedLiveTelemetry = true;
+        }
         break;
       }
       case TELEMETRY_TOPICS.SOIL: {
         const val = parseInt(rawPayload, 10);
-        if (!Number.isNaN(val)) nextTelemetry.soil = val;
+        if (!Number.isNaN(val)) {
+          nextTelemetry.soil = val;
+          historyPatch.soil = val;
+          this.hasReceivedLiveTelemetry = true;
+        }
         break;
       }
       case TELEMETRY_TOPICS.WATER_LEVEL: {
         const val = parseInt(rawPayload, 10);
-        if (!Number.isNaN(val)) nextTelemetry.waterLevel = val;
+        if (!Number.isNaN(val)) {
+          nextTelemetry.waterLevel = val;
+          historyPatch.waterLevel = val;
+          this.hasReceivedLiveTelemetry = true;
+        }
         break;
       }
       case TELEMETRY_TOPICS.LIGHT: {
         const val = parseInt(rawPayload, 10);
-        if (!Number.isNaN(val)) nextTelemetry.light = val;
+        if (!Number.isNaN(val)) {
+          nextTelemetry.light = val;
+          historyPatch.light = val;
+          this.hasReceivedLiveTelemetry = true;
+        }
         break;
       }
       case STATE_TOPICS.PUMP_STATE:
@@ -645,12 +756,18 @@ export class MqttClientService {
         prevTelemetry,
         nextTelemetry,
         this.state.soilThreshold,
-        'ESP32 Wokwi'
+        'Smart Garden ESP32'
       );
     }
 
+    const nextHistory =
+      Object.keys(historyPatch).length > 0
+        ? GardenState.pushHistory(this.state.history, historyPatch)
+        : this.state.history;
+
     this._emit({
       telemetry: nextTelemetry,
+      history: nextHistory,
       devices: nextDevices,
       deviceStatus: nextDeviceStatus,
       lastUpdatedAt: nowText,
@@ -700,7 +817,7 @@ export class MqttClientService {
         this.state.telemetry,
         this.state.telemetry,
         this.state.soilThreshold,
-        'Demo Simulator'
+        'Chế độ mô phỏng'
       );
       this._emit({
         devices: nextDevices,
@@ -733,7 +850,7 @@ export class MqttClientService {
         this.state.telemetry,
         this.state.telemetry,
         this.state.soilThreshold,
-        'Demo Simulator'
+        'Chế độ mô phỏng'
       );
       this._emit({
         devices: nextDevices,
@@ -766,7 +883,7 @@ export class MqttClientService {
         this.state.telemetry,
         this.state.telemetry,
         this.state.soilThreshold,
-        'Demo Simulator'
+        'Chế độ mô phỏng'
       );
       this._emit({
         devices: nextDevices,
@@ -802,7 +919,7 @@ export class MqttClientService {
         this.state.telemetry,
         this.state.telemetry,
         check.value,
-        'Demo Simulator'
+        'Chế độ mô phỏng'
       );
       this._emit({
         soilThreshold: check.value,

@@ -1,0 +1,37 @@
+[2026-12-06T06:30:43.541Z] === SMART GARDEN v2.0 - LIVE EMQX CLOUD BROKER VERIFICATION ===
+[2026-12-06T06:30:43.583Z] Broker: w1e6b610.ala.asia-southeast1.emqxsl.com (MQTTS :8883, WSS :8084/mqtt)
+
+[2026-12-06T06:30:43.583Z] --- KICH BAN 1: Xac thuc & Ma hoa TLS/WSS (B1, B3) ---
+[2026-12-06T06:30:44.311Z] Test 1.1 Anonymous MQTTS :8883 -> CONNACK rc=4 (PASS - Rejected)
+[2026-12-06T06:30:44.498Z] Test 1.2 Wrong password (esp32) -> CONNACK rc=4 (PASS - Rejected)
+[2026-12-06T06:30:44.694Z] Test 1.3 Valid esp32 MQTTS :8883 (TLS cert verified) -> CONNACK rc=0 (PASS)
+[2026-12-06T06:30:45.224Z] Test 1.4 Valid mobile_app WSS :8084/mqtt -> CONNACK rc=0 (PASS)
+
+[2026-12-06T06:30:45.225Z] --- KICH BAN 2: Pub/Sub da Client dong thoi (B2) ---
+[2026-12-06T06:30:45.408Z] Client 3 (mobile_app MQTTS Explorer-sim) -> CONNACK rc=0
+[2026-12-06T06:30:45.480Z] esp32 SUBACK (4 command topics QoS 1): [1, 1, 1, 1]
+[2026-12-06T06:30:45.593Z] mobile_app WSS SUBACK (5 telemetry QoS 0): [0, 0, 0, 0, 0]
+[2026-12-06T06:30:45.593Z] mobile_app MQTTS SUBACK (5 telemetry QoS 0): [0, 0, 0, 0, 0]
+[2026-12-06T06:30:45.758Z] Multi-client RX telemetry OK: WSS got temp=29.5, light=72; Explorer-sim got temp=29.5
+[2026-12-06T06:30:45.894Z] ESP32 RX commands OK: pump/set=ON (QoS 1), threshold/soil=35 (QoS 1)
+
+[2026-12-06T06:30:45.895Z] --- KICH BAN 3: Kiem thu QoS 0 vs QoS 1 (B2) ---
+[2026-12-06T06:30:46.064Z] QoS 0 check: humidity RX qos=0; QoS 1 check: PUBACK packetId=5, mode/set RX qos=1 -> PASS
+
+[2026-12-06T06:30:46.065Z] --- KICH BAN 4: Kiem thu Retain & LWT (B2) ---
+[2026-12-06T06:30:47.824Z] Retained states received on reconnect (5/5): {"smartgarden/pump/state":"OFF","smartgarden/growlight/state":"OFF","smartgarden/roof/state":"OPEN","smartgarden/mode/state":"AUTO","smartgarden/status":"ONLINE"}
+[2026-12-06T06:30:48.392Z] Abruptly destroying ESP32 TLS socket (without DISCONNECT) to trigger Broker LWT...
+[2026-12-06T06:30:48.479Z] LWT received on mobile_app WSS: topic=smartgarden/status, payload=OFFLINE, qos=1, retain=false -> PASS
+
+[2026-12-06T06:30:48.480Z] --- KICH BAN 5: Kiem thu Phan quyen ACL Allow/Deny (B3, B4) ---
+[2026-12-06T06:30:48.529Z] Test 5.2 mobile_app SUB forbidden [pump/set, #] -> SUBACK=[0x80, 0x80] (PASS - Denied 0x80)
+[2026-12-06T06:30:49.821Z] Test 5.1 mobile_app PUB forbidden smartgarden/temperature="99.9" -> leaked=false, socketClosed=false (PASS - Blocked by ACL)
+[2026-12-06T06:30:49.978Z] Test 5.4 esp32 SUB forbidden [temperature] -> SUBACK=[0x80] (PASS - Denied 0x80)
+[2026-12-06T06:30:51.171Z] Test 5.3 esp32 PUB forbidden smartgarden/pump/set="FAKE_ON" -> leaked=false, socketClosed=false (PASS - Blocked by ACL)
+
+[2026-12-06T06:30:51.176Z] === SUMMARY ===
+[2026-12-06T06:30:51.176Z] #1 [PASS] Test 1: Auth & TLS/WSS (8883 & 8084) -> Anon rc=4; BadPass rc=4; ESP32 TLS rc=0; Mobile WSS rc=0
+[2026-12-06T06:30:51.176Z] #2 [PASS] Test 2: Pub/Sub da client dong thoi -> 3 clients dong thoi (esp32 + mobile WSS + mobile MQTTS) nhan/gui du 2 chieu
+[2026-12-06T06:30:51.176Z] #3 [PASS] Test 3: Kiem tra QoS 0 va QoS 1 -> Telemetry QoS=0; Command PUBACK OK, RX QoS=1
+[2026-12-06T06:30:51.176Z] #4 [PASS] Test 4: Co che Retain & LWT (status) -> 5/5 retained states OK; LWT OFFLINE (QoS 1) tu dong phat khi ngat dot ngot
+[2026-12-06T06:30:51.176Z] #5 [PASS] Test 5: Chan sai quyen ACL (Allow/Deny) -> mobile SUB deny=[0x80,0x80]; mobile PUB temp blocked=true; esp32 SUB deny=0x80; esp32 PUB pump/set blocked=true

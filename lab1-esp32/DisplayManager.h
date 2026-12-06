@@ -27,7 +27,7 @@ public:
       _display.setTextSize(1);
       _display.setTextColor(SSD1306_WHITE);
       _display.setCursor(0, 18);
-      _display.println("Smart Garden v2.0");
+      _display.println("Smart Garden");
       _display.setCursor(0, 32);
       _display.println("Initializing OOP...");
       _display.display();

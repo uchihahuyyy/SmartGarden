@@ -1,13 +1,13 @@
 # AGENTS.md – Quy ước kỹ thuật & Cộng tác dự án Smart Garden v2.0 (OOP)
 
-Tài liệu này định nghĩa các ràng buộc, chuẩn mã nguồn và quy trình phối hợp khi phát triển đồ án **Smart Garden v2.0 (ESP32 OOP + Cloud MQTT Broker + React Native)** trong thư mục `e:\wokwi`.
+Tài liệu này định nghĩa các ràng buộc, chuẩn mã nguồn và quy trình phối hợp khi phát triển đồ án **Smart Garden v2.0 (ESP32 OOP + Cloud MQTT Broker + React Native)**.
 
 ---
 
 ## 1. Bối cảnh & Ràng buộc bất biến
 1. **Bám sát 100% phiếu chấm:** Mọi tính năng và tài liệu phải truy vết trực tiếp về `Phieu_cham_do_an_Lap_trinh_di_dong_2_v3.docx` (Trọng số: Lab 3 = 60%, Lab 2 = 20%, Lab 1 = 20%).
 2. **Đúng 9 linh kiện Wokwi v2.0:** `lab1-esp32/` chỉ sử dụng đúng 9 linh kiện (`ESP32`, `DHT22`, `Potentiometer`, `HC-SR04`, `wokwi-photoresistor-sensor` LDR, `Relay`, `LED`, `Servo`, `OLED SSD1306`). Không thêm linh kiện ngoài danh sách này.
-3. **Kiến trúc tối giản không Backend riêng:** Giao tiếp trực tiếp giữa `ESP32` (`MQTTS :8883`) $\leftrightarrow$ `Cloud MQTT Broker` (`t11da10f.ala.asia-southeast1.emqxsl.com`) $\leftrightarrow$ `React Native App` (`WSS :8084/mqtt`). Không tạo server trung gian.
+3. **Kiến trúc tối giản không Backend riêng:** Giao tiếp trực tiếp giữa `ESP32` (`MQTTS :8883`) $\leftrightarrow$ `Cloud MQTT Broker` (`w1e6b610.ala.asia-southeast1.emqxsl.com`) $\leftrightarrow$ `React Native App` (`WSS :8084/mqtt`). Không tạo server trung gian.
 4. **Chuẩn hóa 14 Topic `smartgarden/#`:** Không tự ý đổi tên hoặc phát sinh topic mới ngoài hợp đồng đã chốt trong `docs/SPEC.md` trừ khi được người dùng phê duyệt.
 5. **Quy tắc nghiệp vụ & an toàn cốt lõi v2.0:**
    - **Khóa bảo vệ phần cứng bơm (`water_level <= 15%`):** Đóng gói bên trong `ActuatorManager`, luôn ngắt Relay và chặn bật bơm ở cả `AUTO` và `MANUAL`.

@@ -108,5 +108,5 @@ Tại mục **All Users** (hoặc chọn Target = `All Users` ở cuối bảng 
 ---
 
 ## 5. Tài liệu tham chiếu trong `lab2-broker/`
-- [broker-config.template.json](file:///e:/wokwi/lab2-broker/broker-config.template.json): Tệp mẫu cấu hình Broker, cổng kết nối, topic contract và bảng ACL phục vụ nộp bài.
-- [TEST_SCENARIOS.md](file:///e:/wokwi/lab2-broker/TEST_SCENARIOS.md): Kịch bản kiểm thử đầy đủ bằng **MQTTX** và **MQTT Explorer** + bảng log minh chứng.
+- [broker-config.template.json](./broker-config.template.json): Tệp mẫu cấu hình Broker, cổng kết nối, topic contract và bảng ACL phục vụ nộp bài.
+- [TEST_SCENARIOS.md](./TEST_SCENARIOS.md): Kịch bản kiểm thử đầy đủ bằng **MQTTX** và **MQTT Explorer** + bảng log minh chứng.

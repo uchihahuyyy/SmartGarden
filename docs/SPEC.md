@@ -9,7 +9,7 @@
 - **Sinh viên thực hiện:** Phan Trần Xuân Huy – MSSV: `105341` – Lớp: `ST23D` – Nhóm: `6`
 - **Giảng viên chấm:** Tạ Quốc Ý
 - **Tài liệu chấm điểm chuẩn:** `Phieu_cham_do_an_Lap_trinh_di_dong_2_v3.docx`
-- **Cloud MQTT Broker:** `t11da10f.ala.asia-southeast1.emqxsl.com` (EMQX Cloud Serverless – MQTTS `:8883`, WSS `:8084/mqtt`)
+- **Cloud MQTT Broker:** `w1e6b610.ala.asia-southeast1.emqxsl.com` (EMQX Cloud Serverless – MQTTS `:8883`, WSS `:8084/mqtt`)
 
 ---
 
@@ -55,7 +55,7 @@ Tổng điểm **10,0đ**: **Lab 3 (60% / 6,0đ) – Lab 2 (20% / 2,0đ) – Lab
 ```mermaid
 flowchart LR
     ESP["ESP32 C++ OOP trên Wokwi<br/>(9 linh kiện + LWT)<br/>User: esp32"]
-    BROKER["EMQX Cloud Serverless<br/>t11da10f.ala.asia-southeast1.emqxsl.com<br/>Auth + Whitelist ACL + Retain + LWT"]
+    BROKER["EMQX Cloud Serverless<br/>w1e6b610.ala.asia-southeast1.emqxsl.com<br/>Auth + Whitelist ACL + Retain + LWT"]
     APP["App React Native (Expo)<br/>User: mobile_app"]
     TOOL["MQTTX / MQTT Explorer<br/>(Kiểm thử Lab 2)"]
 

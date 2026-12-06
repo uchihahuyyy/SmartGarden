@@ -256,7 +256,7 @@ private:
     _firstMqttAttempt  = false;
     _lastMqttAttemptMs = now;
 
-    String clientId = "esp32_garden_v2_";
+    String clientId = "esp32_garden_";
     clientId += WiFi.macAddress();
     clientId.replace(":", "");
 
@@ -266,11 +266,16 @@ private:
     Serial.print(GardenConfig::MQTT_PORT);
     Serial.println(" (TLS)...");
 
-    // Ket noi truc tiep khong gan LWT OFFLINE de tranh bao gia ngat ket noi khi mang Wokwi lag luc demo
+    // Dang ky LWT (smartgarden/status = "OFFLINE", willQos = 1, willRetain = true)
+    // KeepAlive = 120s giup han che ngat gia khi Wokwi cham; App van khong khoa cung nut theo OFFLINE
     bool connected = _client.connect(
       clientId.c_str(),
       GardenConfig::MQTT_USER,
-      GardenConfig::MQTT_PASSWORD
+      GardenConfig::MQTT_PASSWORD,
+      GardenConfig::TOPIC_STATUS,
+      1,
+      true,
+      "OFFLINE"
     );
 
     if (connected) {

@@ -3,8 +3,8 @@
   "provider": "EMQX Cloud Serverless",
   "deployment": {
     "name": "smart-garden-broker",
-    "region": "ap-southeast-1 (Singapore)",
-    "host": "t11da10f.ala.asia-southeast1.emqxsl.com",
+    "region": "asia-southeast1 (Singapore)",
+    "host": "w1e6b610.ala.asia-southeast1.emqxsl.com",
     "tlsRequired": true,
     "allowAnonymous": false
   },

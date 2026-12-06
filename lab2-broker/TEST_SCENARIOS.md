@@ -8,7 +8,7 @@ Tài liệu này hướng dẫn kiểm thử toàn diện Cloud MQTT Broker (**E
 
 ### 1.1. Kết nối bằng MQTTX (khuyến nghị tạo 2 Connection chạy song song)
 - **Connection 1 – Giả lập ESP32 (`MQTTX_ESP32`):**
-  - **Host:** `mqtts://<YOUR_EMQX_HOST>.ala.asia-southeast1.emqxsl.com` (Protocol: `mqtts://` hoặc bật SSL/TLS `ON`)
+  - **Host:** `mqtts://w1e6b610.ala.asia-southeast1.emqxsl.com` (Protocol: `mqtts://` hoặc bật SSL/TLS `ON`)
   - **Port:** `8883`
   - **Client ID:** `mqttx_esp32_test`
   - **Username:** `esp32`
@@ -16,7 +16,7 @@ Tài liệu này hướng dẫn kiểm thử toàn diện Cloud MQTT Broker (**E
   - **SSL Secure:** `True` (hoặc `CA signed server certificate` / chọn file `emqxsl-ca.crt` tải từ EMQX Console)
 
 - **Connection 2 – Giả lập Mobile App (`MQTTX_Mobile_WSS`):**
-  - **Host:** `wss://<YOUR_EMQX_HOST>.ala.asia-southeast1.emqxsl.com/mqtt` (Protocol: `wss://`)
+  - **Host:** `wss://w1e6b610.ala.asia-southeast1.emqxsl.com/mqtt` (Protocol: `wss://`)
   - **Port:** `8084` *(nếu dùng HiveMQ Cloud thì đổi sang `8884`)*
   - **Client ID:** `mqttx_mobile_test`
   - **Username:** `mobile_app`
@@ -29,7 +29,7 @@ Tài liệu này hướng dẫn kiểm thử toàn diện Cloud MQTT Broker (**E
 **Cách cấu hình MQTT Explorer đúng chuẩn ACL:**
 1. Mở MQTT Explorer $\rightarrow$ tạo Connection mới:
    - **Protocol:** `mqtt://` (bật **Validate certificate** và **Encryption (tls)** `ON`)
-   - **Host:** `<YOUR_EMQX_HOST>.ala.asia-southeast1.emqxsl.com`
+   - **Host:** `w1e6b610.ala.asia-southeast1.emqxsl.com`
    - **Port:** `8883`
    - **Username:** `mobile_app`
    - **Password:** `<mat_khau_mobile_app>`
@@ -111,21 +111,27 @@ Mở đồng thời 3 client: `MQTTX_ESP32`, `MQTTX_Mobile_WSS`, và `MQTT Explo
 
 ---
 
-## 3. Bảng nhật ký kết quả kiểm thử (Sinh viên điền sau khi test)
+## 3. Bảng nhật ký kết quả kiểm thử (Đã chạy thực tế trên EMQX Cloud Serverless)
+
+- **File nhật ký đầy đủ (real-time log):** [test-results.log](./test-results.log)
+- **Script kiểm thử tự động tái lập được (MQTTS `:8883` + WSS `:8084/mqtt`):** [verify-broker.mjs](./verify-broker.mjs) (`node lab2-broker/verify-broker.mjs`)
 
 | STT | Kịch bản test | Công cụ sử dụng | Thời gian test | Kết quả thực tế (Pass/Fail) | Ghi chú / Mã lỗi quan sát |
 |---:|---|---|---|---|---|
-| 1 | Test 1: Auth & TLS/WSS (`8883` & `8084`) | MQTTX | | | |
-| 2 | Test 2: Pub/Sub đa client đồng thời | MQTTX + MQTT Explorer | | | |
-| 3 | Test 3: Kiểm tra QoS 0 và QoS 1 | MQTTX | | | |
-| 4 | Test 4: Kiểm tra cờ `Retain` trên `.../state` | MQTTX | | | |
-| 5 | Test 5: Test chặn sai quyền ACL (Allow/Deny) | MQTTX + MQTT Explorer | | | |
+| 1 | Test 1: Auth & TLS/WSS (`8883` & `8084`) | Node MQTT TLS/WSS (`verify-broker.mjs`) | 2026-12-06 08:29 (UTC+7) | **PASS** | Anonymous & sai mật khẩu bị chặn (`CONNACK rc=4`); `esp32` TLS `:8883` & `mobile_app` WSS `:8084/mqtt` thành công (`rc=0`). |
+| 2 | Test 2: Pub/Sub đa client đồng thời | 3 clients đồng thời (`esp32` MQTTS + `mobile_app` WSS + `mobile_app` MQTTS) | 2026-12-06 08:29 (UTC+7) | **PASS** | 3 client kết nối song song; `temperature=29.5`, `light=72` đến đủ 2 client mobile; `pump/set=ON`, `threshold/soil=35` đến `esp32` ở `QoS 1`. |
+| 3 | Test 3: Kiểm tra QoS 0 và QoS 1 | Node MQTT TLS/WSS (`verify-broker.mjs`) | 2026-12-06 08:29 (UTC+7) | **PASS** | Telemetry `humidity` nhận đúng `QoS=0`; lệnh `mode/set=MANUAL` nhận đủ `PUBACK` (`packetId=5`) và phát tới `esp32` với `QoS=1`. |
+| 4 | Test 4: Kiểm tra cờ `Retain` & **LWT** (`.../state`, `status`) | Node MQTT TLS/WSS (`verify-broker.mjs`) | 2026-12-06 08:29 (UTC+7) | **PASS** | Reconnect nhận ngay **5/5** bản tin `Retained` (`pump`, `growlight`, `roof`, `mode`, `status`); ngắt đột ngột socket `esp32` kích hoạt LWT `smartgarden/status = "OFFLINE"` (`QoS=1`). |
+| 5 | Test 5: Test chặn sai quyền ACL (Allow/Deny) | Node MQTT TLS/WSS (`verify-broker.mjs`) | 2026-12-06 08:29 (UTC+7) | **PASS** | `mobile_app` sub `pump/set`, `#` trả `SUBACK [0x80, 0x80]`; `esp32` sub `temperature` trả `SUBACK [0x80]`; publish trái quyền cả 2 chiều đều bị Broker chặn (`leaked=false`). |
 
 ---
 
-## 4. Checklist ảnh chụp minh chứng (Lưu để đưa vào Báo cáo & Slide Lab 2)
-- [ ] Ảnh 1: Trang **Overview** của EMQX Cloud Serverless thể hiện trạng thái `Running`, Hostname, cổng `8883` và `8084`.
-- [ ] Ảnh 2: Trang **Client Authentication** thể hiện 2 tài khoản `esp32` và `mobile_app`.
-- [ ] Ảnh 3: Trang **Authorization (ACL)** thể hiện đầy đủ rule `Allow` cho `esp32`, `mobile_app` và rule `Deny #` cho `All Users` ở cuối.
-- [ ] Ảnh 4: Màn hình **MQTTX** 2 client (`esp32` cổng `8883` & `mobile_app` cổng `8084`) truyền nhận Pub/Sub + gói tin có gắn nhãn **Retained**.
-- [ ] Ảnh 5: Màn hình **MQTT Explorer** hiển thị cây topic `smartgarden/` cập nhật trực tiếp + ảnh log **chặn sai quyền ACL** (Not authorized).
+## 4. Checklist ảnh chụp & minh chứng (Đã đủ 100% để đưa vào Báo cáo & Slide Lab 2)
+- [x] **Nhật ký kiểm thử tự động 5/5 PASS (Auth/TLS/WSS, Multi-client, QoS 0/1, Retain/LWT, ACL Deny `0x80`):** [test-results.log](./test-results.log) & [verify-broker.mjs](./verify-broker.mjs).
+- [x] **Ảnh 1 – EMQX Cloud Overview (`smart-garden-broker`, `Running`, `w1e6b610.ala.asia-southeast1.emqxsl.com`, cổng `8883` & `8084`):** [evidence/03-emqx-overview-running.png](./evidence/03-emqx-overview-running.png).
+- [x] **Ảnh 2 – EMQX Client Authentication (2 tài khoản `esp32` & `mobile_app`):** [evidence/04-emqx-authentication-users.png](./evidence/04-emqx-authentication-users.png).
+- [x] **Ảnh 3a – EMQX Authorization ACL (Username `esp32` – 14 quyền Allow):** [evidence/05-emqx-acl-esp32-rules.png](./evidence/05-emqx-acl-esp32-rules.png).
+- [x] **Ảnh 3b – EMQX Authorization ACL (Username `mobile_app` – 14 quyền Allow):** [evidence/06-emqx-acl-mobile-app-rules.png](./evidence/06-emqx-acl-mobile-app-rules.png).
+- [x] **Ảnh 3c – EMQX Authorization ACL (`All Users` – Priority 1 Deny `#`):** [evidence/07-emqx-acl-all-users-deny.png](./evidence/07-emqx-acl-all-users-deny.png).
+- [x] **Ảnh 4 – Kết nối WSS `:8084/mqtt` & trạng thái LWT (`OFFLINE`):** [evidence/01-wss-broker-lwt-connection.png](./evidence/01-wss-broker-lwt-connection.png).
+- [x] **Ảnh 5 – Live MQTT Console (`PUB QoS 1` & `SUB RETAIN`):** [evidence/02-live-mqtt-retain-qos1-log.png](./evidence/02-live-mqtt-retain-qos1-log.png).

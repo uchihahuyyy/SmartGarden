@@ -56,13 +56,13 @@ classDiagram
 ```
 
 ### Danh sách 7 tệp mã nguồn trong `lab1-esp32/`
-1. [Config.h](file:///e:/wokwi/lab1-esp32/Config.h) – Hằng số GPIO, WiFi, EMQX Cloud, `ROOT_CA`, 14 topic, ngưỡng & Hysteresis.
-2. [SensorManager.h](file:///e:/wokwi/lab1-esp32/SensorManager.h) – Đọc DHT22, HC-SR04, Potentiometer, LDR (`AO`) trả về `SensorData`.
-3. [ActuatorManager.h](file:///e:/wokwi/lab1-esp32/ActuatorManager.h) – Điều khiển Relay, LED, Servo và đóng gói kín khóa bảo vệ bơm `water_level <= 15%`.
-4. [DisplayManager.h](file:///e:/wokwi/lab1-esp32/DisplayManager.h) – Hiển thị 5 thông số cảm biến + trạng thái WiFi/MQTT/Mode/Thiết bị lên OLED SSD1306.
-5. [MqttManager.h](file:///e:/wokwi/lab1-esp32/MqttManager.h) – Đóng gói WiFi, NTP, TLS `8883`, LWT (`smartgarden/status`), reconnect non-blocking, Pub/Sub.
-6. [SmartGardenController.h](file:///e:/wokwi/lab1-esp32/SmartGardenController.h) – Bộ điều phối trung tâm xử lý `AUTO` (Hysteresis) / `MANUAL` và lệnh MQTT.
-7. [sketch.ino](file:///e:/wokwi/lab1-esp32/sketch.ino) – Tệp khởi chạy tối giản chỉ gọi `garden.begin()` và `garden.loop()`.
+1. [Config.h](./Config.h) – Hằng số GPIO, WiFi, EMQX Cloud, `ROOT_CA`, 14 topic, ngưỡng & Hysteresis.
+2. [SensorManager.h](./SensorManager.h) – Đọc DHT22, HC-SR04, Potentiometer, LDR (`AO`) trả về `SensorData`.
+3. [ActuatorManager.h](./ActuatorManager.h) – Điều khiển Relay, LED, Servo và đóng gói kín khóa bảo vệ bơm `water_level <= 15%`.
+4. [DisplayManager.h](./DisplayManager.h) – Hiển thị 5 thông số cảm biến + trạng thái WiFi/MQTT/Mode/Thiết bị lên OLED SSD1306.
+5. [MqttManager.h](./MqttManager.h) – Đóng gói WiFi, NTP, TLS `8883`, LWT (`smartgarden/status`), reconnect non-blocking, Pub/Sub.
+6. [SmartGardenController.h](./SmartGardenController.h) – Bộ điều phối trung tâm xử lý `AUTO` (Hysteresis) / `MANUAL` và lệnh MQTT.
+7. [sketch.ino](./sketch.ino) – Tệp khởi chạy tối giản chỉ gọi `garden.begin()` và `garden.loop()`.
 
 ---
 
@@ -95,10 +95,10 @@ Trong trang **Access Control $\rightarrow$ Authorization (ACL)** của EMQX Clou
 ---
 
 ## 4. Hướng dẫn đưa bộ code OOP lên Wokwi
-1. Mở project Wokwi của bạn (`https://wokwi.com/projects/482357836790019073`).
+1. Mở project Wokwi của bạn (`https://wokwi.com/projects/482624219253073921`).
 2. **Cập nhật mạch & thư viện:**
-   - Mở tab `diagram.json` $\rightarrow$ thay bằng nội dung [diagram.json](file:///e:/wokwi/lab1-esp32/diagram.json) (đã có sẵn `ldr1` nối `GPIO 35`).
-   - Mở tab `libraries.txt` $\rightarrow$ đảm bảo khớp nội dung [libraries.txt](file:///e:/wokwi/lab1-esp32/libraries.txt).
+   - Mở tab `diagram.json` $\rightarrow$ thay bằng nội dung [diagram.json](./diagram.json) (đã có sẵn `ldr1` nối `GPIO 35` và kết nối `$serialMonitor`).
+   - Mở tab `libraries.txt` $\rightarrow$ đảm bảo khớp nội dung [libraries.txt](./libraries.txt).
 3. **Tạo 6 tab file `.h` mới trên Wokwi:**
    - Ở thanh tab code phía trên trình soạn thảo Wokwi, nhấn dấu **`+`** (hoặc mũi tên cạnh tab $\rightarrow$ **New file...**) và tạo lần lượt đúng tên:
      - `Config.h`
@@ -107,9 +107,9 @@ Trong trang **Access Control $\rightarrow$ Authorization (ACL)** của EMQX Clou
      - `DisplayManager.h`
      - `MqttManager.h`
      - `SmartGardenController.h`
-   - Copy nội dung từng file `.h` tương ứng từ `e:\wokwi\lab1-esp32\` dán vào từng tab trên Wokwi.
+   - Copy nội dung từng file `.h` tương ứng từ `lab1-esp32/` dán vào từng tab trên Wokwi.
 4. **Cập nhật `sketch.ino`:**
-   - Dán nội dung mới của [sketch.ino](file:///e:/wokwi/lab1-esp32/sketch.ino) (chỉ 15 dòng).
+   - Dán nội dung mới của [sketch.ino](./sketch.ino) (chỉ 15 dòng).
 5. Nhấn **Start Simulation** để biên dịch và chạy!
 
 ---
