@@ -7,9 +7,15 @@
 #include <time.h>
 #include "Config.h"
 
-// =====================================================
-// MqttManager.h - Dong goi WiFi, NTP, TLS 8883, LWT & Pub/Sub
-// =====================================================
+// =========================================================================
+// MqttManager.h — Lớp OOP quản lý vòng đời mạng WiFi, NTP, TLS :8883 & MQTT
+// Vai trò & điểm kỹ thuật quan trọng (dùng khi Thầy hỏi về mạng & LWT):
+//   1) Tự động kết nối lại WiFi (mỗi 10s) và MQTT (mỗi 5s) bằng millis() không chặn
+//   2) Đồng bộ thời gian thực qua NTP để WiFiClientSecure xác thực chứng chỉ DigiCert ROOT_CA
+//   3) Đăng ký LWT (Last Will and Testament): topic "smartgarden/status", payload "OFFLINE",
+//      QoS 1, Retain = true -> mất điện đột ngột Broker sẽ tự thông báo cho App
+//   4) Kết nối xong gửi ngay "ONLINE" (Retain) và Subscribe 4 topic lệnh ở QoS 1
+// =========================================================================
 
 class MqttManager {
 public:
@@ -37,6 +43,7 @@ public:
     _callbackCtx  = ctx;
   }
 
+  // Khởi tạo lớp bảo mật TLS (gắn chứng chỉ gốc ROOT_CA), cấu hình MQTT Broker và kết nối WiFi
   void begin() {
     _secureClient.setCACert(GardenConfig::ROOT_CA);
     _secureClient.setHandshakeTimeout(GardenConfig::TLS_HANDSHAKE_TO_SEC);
@@ -266,8 +273,10 @@ private:
     Serial.print(GardenConfig::MQTT_PORT);
     Serial.println(" (TLS)...");
 
-    // Dang ky LWT (smartgarden/status = "OFFLINE", willQos = 1, willRetain = true)
-    // KeepAlive = 120s giup han che ngat gia khi Wokwi cham; App van khong khoa cung nut theo OFFLINE
+    // Đăng ký đồng thời LWT khi kết nối Broker:
+    //   - willTopic  = "smartgarden/status"
+    //   - willQos    = 1, willRetain = true, willMessage = "OFFLINE"
+    // Nếu ESP32 mất điện hoặc đứt mạng đột ngột, Broker tự phát "OFFLINE" cho ứng dụng.
     bool connected = _client.connect(
       clientId.c_str(),
       GardenConfig::MQTT_USER,
@@ -282,10 +291,10 @@ private:
       _wasMqttConnected = true;
       Serial.println("[MQTT] EMQX MQTT CONNECTED!");
 
-      // Bao trang thai ONLINE ngay lap tuc (Retained)
+      // Gửi ngay trạng thái ONLINE (cờ Retain = true) ghi đè bản tin LWT cũ
       publish(GardenConfig::TOPIC_STATUS, "ONLINE", true);
 
-      // Subscribe 4 topic dieu khien o QoS 1 co log chuan doan
+      // Đăng ký (Subscribe) 4 chủ đề lệnh điều khiển từ App ở mức QoS 1
       _subscribeTopic(GardenConfig::TOPIC_PUMP_SET, 1);
       _subscribeTopic(GardenConfig::TOPIC_LIGHT_SET, 1);
       _subscribeTopic(GardenConfig::TOPIC_MODE_SET, 1);

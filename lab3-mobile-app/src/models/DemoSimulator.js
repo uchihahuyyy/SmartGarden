@@ -1,6 +1,7 @@
 import { GARDEN_LIMITS } from '../constants/mqttConfig';
 import { defaultThresholdPolicy } from './ThresholdPolicy';
 
+// 5 kịch bản thời tiết/môi trường cài sẵn để trình diễn nhanh các cơ chế tự động và bảo vệ
 export const DEMO_SCENARIOS = [
   {
     id: 'ideal',
@@ -35,8 +36,9 @@ export const DEMO_SCENARIOS = [
 ];
 
 /**
- * DemoSimulator - Lop OOP mo phong logic Hysteresis & Khoa an toan ngay tren App
- * de thuan tien thuyet trinh khi khong thao tac truc tiep tren Wokwi.
+ * DemoSimulator - Lớp mô phỏng (OOP Model) chạy cục bộ các quy tắc tự động và khóa an toàn
+ * ngay trên ứng dụng khi bật chế độ Mô phỏng (giúp thuyết trình nhanh mà không cần kéo tay Wokwi).
+ * Toàn bộ điều kiện ngưỡng khớp 100% với firmware ESP32 (SmartGardenController.h & ActuatorManager.h).
  */
 export class DemoSimulator {
   constructor(policy = defaultThresholdPolicy) {
@@ -44,8 +46,7 @@ export class DemoSimulator {
   }
 
   /**
-   * Tinh toan trang thai thiet bi moi dua tren thong so cam bien + che do + nguong.
-   * Khop 100% logic SmartGardenController.h & ActuatorManager.h.
+   * Tính toán trạng thái mới của Bơm, Đèn quang hợp và Mái che dựa trên thông số cảm biến hiện tại.
    */
   evaluate({ telemetry, devices, soilThreshold }) {
     const nextDevices = { ...devices };
@@ -54,12 +55,12 @@ export class DemoSimulator {
     const soil = telemetry.soil ?? 50;
     const light = telemetry.light ?? 60;
 
-    // 1. Khoa bao ve phan cung bom (uu tien cao nhat o ca AUTO & MANUAL)
+    // 1. Khóa bảo vệ máy bơm (ưu tiên cao nhất ở cả chế độ Tự động & Thủ công)
     if (water <= GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT) {
       nextDevices.pump = 'OFF';
     }
 
-    // 2. Mai che nang tu dong Hysteresis 2 C (luon hoat dong)
+    // 2. Mái che nắng tự động theo nhiệt độ: đóng >= 32°C, mở <= 30°C (luôn hoạt động)
     if (temp !== null && temp !== undefined) {
       if (temp >= GARDEN_LIMITS.ROOF_CLOSE_TEMP_C) {
         nextDevices.roof = 'CLOSED';
@@ -68,7 +69,7 @@ export class DemoSimulator {
       }
     }
 
-    // 3. Logic AUTO cho Bom & Den quang hop
+    // 3. Tự động điều khiển Máy bơm & Đèn quang hợp khi đang ở chế độ AUTO
     if (nextDevices.mode === 'AUTO') {
       const pumpOff = this.policy.getOffThreshold(soilThreshold);
       if (water <= GARDEN_LIMITS.WATER_SAFETY_LOCK_PERCENT) {

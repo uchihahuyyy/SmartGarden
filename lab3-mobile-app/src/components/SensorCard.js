@@ -1,3 +1,7 @@
+/**
+ * SensorCard.js - Thẻ hiển thị 1 thông số cảm biến tái sử dụng (Nhiệt độ, Độ ẩm đất, Mực nước,
+ * Độ ẩm không khí, Ánh sáng) gồm biểu tượng, giá trị số, nhãn trạng thái và thanh đo kèm vạch ngưỡng.
+ */
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';

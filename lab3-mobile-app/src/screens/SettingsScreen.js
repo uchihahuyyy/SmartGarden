@@ -1,3 +1,12 @@
+/**
+ * SettingsScreen.js - Màn hình cài đặt "Ngưỡng" (Tab 2).
+ *
+ * Chức năng chính:
+ *   - Cho phép nhập hoặc tăng/giảm (±5% / mức gợi ý nhanh) ngưỡng độ ẩm đất bật bơm (0–100%).
+ *   - Hiển thị trực quan 3 vùng hoạt động của máy bơm: Bật bơm (< ngưỡng), Duy trì (ngưỡng..+15%), Ngừng tưới.
+ *   - Kiểm tra hợp lệ tức thời qua ThresholdPolicy (chặn rỗng, chữ, số âm, số thập phân, >100)
+ *     trước khi gửi lệnh QoS 1 tới topic `smartgarden/threshold/soil`.
+ */
 import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -40,6 +49,7 @@ export default function SettingsScreen() {
     : garden.soilThreshold;
   const offPreviewVal = policy.getOffThreshold(activePreviewVal);
 
+  // Kiểm tra hợp lệ ngay khi người dùng gõ vào ô nhập liệu để báo lỗi tức thì
   const handleChangeText = (text) => {
     setInputValue(text);
     setSuccessMsg(null);
@@ -47,18 +57,21 @@ export default function SettingsScreen() {
     setErrorMsg(check.valid ? null : check.error);
   };
 
+  // Chọn nhanh một mức gợi ý (20%, 30%, 45%, 60%)
   const handleSelectPreset = (val) => {
     setInputValue(String(val));
     setErrorMsg(null);
     setSuccessMsg(null);
   };
 
+  // Tăng/giảm nhanh ngưỡng theo bước ±5% trong phạm vi an toàn 0..100%
   const handleStep = (delta) => {
     const base = validation.valid ? validation.value : garden.soilThreshold;
     const next = Math.max(policy.min, Math.min(policy.max, base + delta));
     handleSelectPreset(next);
   };
 
+  // Xác thực lần cuối rồi gửi ngưỡng mới xuống ESP32 qua MqttClientService (QoS 1)
   const handleSaveThreshold = () => {
     setSuccessMsg(null);
     const check = policy.validate(inputValue);

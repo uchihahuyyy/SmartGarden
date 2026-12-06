@@ -1,3 +1,14 @@
+/**
+ * HomeScreen.js - Màn hình chính "Vườn cây" (Tab 1).
+ *
+ * Chức năng chính:
+ *   - Hiển thị thẻ Hero tóm tắt tình trạng khu vườn, trạng thái kết nối Broker/ESP32
+ *     và nút chuyển nhanh chế độ Tự động (AUTO) / Thủ công (MANUAL) hoặc bật Mô phỏng.
+ *   - Hiển thị 5 thẻ cảm biến thời gian thực (Nhiệt độ, Độ ẩm đất, Mực nước, Độ ẩm KK, Ánh sáng)
+ *     kèm vạch ngưỡng trực quan và biểu đồ theo dõi 16 mẫu gần nhất (LiveTrendCard).
+ *   - Điều khiển 3 thiết bị (Máy bơm, Đèn quang hợp, Mái che nắng tự động) tuân thủ khóa an toàn
+ *     mực nước <= 15% và tự động khóa nút khi mất kết nối MQTT Broker.
+ */
 import React, { useEffect, useState } from 'react';
 import {
   ScrollView,
@@ -54,6 +65,7 @@ export default function HomeScreen() {
   const [garden, setGarden] = useState(() => mqttClientService.getState());
   const [actionError, setActionError] = useState(null);
 
+  // Đăng ký lắng nghe (Observer) trạng thái từ MqttClientService; tự động cập nhật khi có gói MQTT mới
   useEffect(() => {
     return mqttClientService.subscribe((nextState) => {
       setGarden(nextState);
@@ -64,18 +76,21 @@ export default function HomeScreen() {
   const { telemetry, devices, soilThreshold } = garden;
   const pumpOffThreshold = policy.getOffThreshold(soilThreshold);
 
+  // Chuyển chế độ Tự động / Thủ công -> gọi MqttClientService publish tới `smartgarden/mode/set`
   const handleModeChange = (targetMode) => {
     setActionError(null);
     const res = mqttClientService.setMode(targetMode);
     if (!res.ok) setActionError(res.error);
   };
 
+  // Bật/tắt máy bơm (chỉ khả dụng ở chế độ Thủ công khi mực nước bồn > 15%)
   const handlePumpToggle = (nextValue) => {
     setActionError(null);
     const res = mqttClientService.setPump(nextValue);
     if (!res.ok) setActionError(res.error);
   };
 
+  // Bật/tắt đèn quang hợp (chỉ khả dụng ở chế độ Thủ công)
   const handleGrowLightToggle = (nextValue) => {
     setActionError(null);
     const res = mqttClientService.setGrowLight(nextValue);

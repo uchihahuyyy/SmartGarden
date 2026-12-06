@@ -1,3 +1,7 @@
+/**
+ * WaterAlertBanner.js - Dải cảnh báo đỏ hiển thị nổi bật trên màn hình chính
+ * ngay khi mực nước bồn <= 15% (kích hoạt khóa an toàn ngắt máy bơm).
+ */
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';

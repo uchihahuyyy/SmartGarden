@@ -1,3 +1,8 @@
+/**
+ * DemoControlPanel.js - Bảng điều khiển Chế độ Mô phỏng trên màn hình chính.
+ * Cho phép chọn nhanh 5 kịch bản thời tiết hoặc bấm tăng/giảm từng cảm biến để kiểm chứng
+ * ngay quy tắc tự động và khóa an toàn mà không cần thao tác trên phần cứng Wokwi.
+ */
 import React from 'react';
 import {
   ScrollView,

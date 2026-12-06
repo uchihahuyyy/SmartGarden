@@ -7,9 +7,16 @@
 #include "DisplayManager.h"
 #include "MqttManager.h"
 
-// =====================================================
-// SmartGardenController.h - Bo dieu phoi trung tam OOP
-// =====================================================
+// =========================================================================
+// SmartGardenController.h — Bộ điều phối trung tâm (Coordinator OOP)
+// Vai trò:
+//   Kết nối 4 lớp chuyên trách (SensorManager, ActuatorManager, DisplayManager, MqttManager)
+//   và thực thi luồng nghiệp vụ chính:
+//     1) Kiểm tra ưu tiên #1: Khóa an toàn máy bơm khi mực nước <= 15%
+//     2) Chạy thuật toán vùng trễ Hysteresis (_applyAutomation) cho Mái che, Bơm, Đèn
+//     3) Gửi 5 thông số cảm biến mỗi 2 giây (_publishTelemetryIfDue) ở QoS 0
+//     4) Nhận & xác thực lệnh từ ứng dụng di động (_handleCommand) và gửi trả .../state (Retain)
+// =========================================================================
 
 class SmartGardenController {
 public:
@@ -32,23 +39,26 @@ public:
     _mqtt.begin();
   }
 
+  // Vòng lặp chính không chặn (non-blocking) — tuyệt đối không dùng delay() dài
   void loop() {
-    _mqtt.loop();
+    _mqtt.loop(); // Duy trì WiFi, NTP, MQTT và nhận lệnh đến
 
     if (_sensors.update()) {
       const SensorData& data = _sensors.getData();
 
-      // Uu tien cao nhat: Khoa bao ve phan cung bom khi muc nuoc <= 15%
+      // Ưu tiên #1 (cao nhất): Cưỡng chế ngắt bơm nếu mực nước <= 15%
       if (_actuators.enforcePumpSafety(data.waterLevel)) {
         _publishPumpState();
       }
 
-      // Chay logic tu dong + Hysteresis cho Mai che, Bom, Den
+      // Chạy logic điều khiển tự động có vùng trễ Hysteresis
       _applyAutomation(data);
     }
 
+    // Gửi 5 chỉ số cảm biến lên Broker mỗi 2 giây
     _publishTelemetryIfDue();
 
+    // Cập nhật màn hình OLED tại chỗ mỗi 500ms
     _display.update(
       _mqtt.isWifiConnected(),
       _mqtt.isMqttConnected(),
@@ -59,7 +69,7 @@ public:
       _actuators.isRoofClosed()
     );
 
-    // Phuc vu them 1 luot MQTT sau khi doc cam bien/OLED de giam tre goi tin tren Wokwi
+    // Gọi thêm 1 lượt xử lý MQTT để giảm độ trễ gói tin trên trình mô phỏng Wokwi
     _mqtt.poll();
   }
 
@@ -145,8 +155,10 @@ private:
     _mqtt.publish(GardenConfig::TOPIC_LIGHT, lightStr.c_str(), false);
   }
 
+  // Logic điều khiển tự động theo thuật toán vùng trễ Hysteresis (chống bật/tắt liên tục)
   void _applyAutomation(const SensorData& data) {
-    // 1. Mai che nang tu dong voi Hysteresis 2 C (>= 32 C dong 90 deg, <= 30 C mo 0 deg)
+    // 1. Mái che nắng (luôn hoạt động ở cả AUTO & MANUAL) — vùng trễ 2°C:
+    //    Nhiệt độ >= 32.0°C -> đóng 90° | Nhiệt độ <= 30.0°C -> mở 0° | Ở giữa giữ nguyên
     if (!isnan(data.temperature)) {
       if (data.temperature >= GardenConfig::ROOF_CLOSE_TEMP_C) {
         if (_actuators.setRoof(true)) _publishRoofState();
@@ -155,9 +167,12 @@ private:
       }
     }
 
+    // Các quy tắc bên dưới chỉ chạy tự động khi đang ở chế độ AUTO
     if (!_autoMode) return;
 
-    // 2. May bom AUTO voi Hysteresis (bat < threshold, tat >= min(threshold + 15, 100))
+    // 2. Máy bơm tưới cây (AUTO) — vùng trễ +15%:
+    //    Bật khi độ ẩm đất < _soilThreshold (mặc định 30%) và mực nước > 15%
+    //    Chỉ tắt khi độ ẩm đất >= min(_soilThreshold + 15, 100) (45%) hoặc cạn nước <= 15%
     int pumpOffThreshold = min(_soilThreshold + GardenConfig::SOIL_HYSTERESIS_BAND, 100);
     if (data.waterLevel <= GardenConfig::MIN_WATER_LEVEL) {
       if (_actuators.setPump(false, data.waterLevel)) _publishPumpState();
@@ -167,7 +182,8 @@ private:
       if (_actuators.setPump(false, data.waterLevel)) _publishPumpState();
     }
 
-    // 3. Den quang hop AUTO voi Hysteresis (bat < 30%, tat >= 45%)
+    // 3. Đèn quang hợp (AUTO) — vùng trễ 15%:
+    //    Tự bật khi ánh sáng < 30% | Tự tắt khi ánh sáng >= 45% | Ở giữa giữ nguyên
     if (data.light < GardenConfig::LIGHT_ON_THRESHOLD) {
       if (_actuators.setGrowLight(true)) _publishLightState();
     } else if (data.light >= GardenConfig::LIGHT_OFF_THRESHOLD) {
@@ -175,8 +191,9 @@ private:
     }
   }
 
+  // Xử lý lệnh điều khiển gửi xuống từ Ứng dụng di động (4 topic QoS 1)
   void _handleCommand(const char* topic, const String& message) {
-    // 1. Cap nhat nguong do am dat (0..100%)
+    // Lệnh 1: Cập nhật ngưỡng độ ẩm đất mới (kiểm tra số nguyên dương 0..100%)
     if (strcmp(topic, GardenConfig::TOPIC_THRESHOLD_SOIL) == 0) {
       if (!_isValidPositiveInt(message)) {
         Serial.println("[Ctrl] Invalid soil threshold (not a positive integer)");

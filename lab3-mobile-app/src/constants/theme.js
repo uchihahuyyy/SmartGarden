@@ -1,4 +1,7 @@
-// Bang mau Smart Garden Botanical Studio (Refined Sage Canvas + Deep Forest Canopy)
+/**
+ * theme.js - Hệ thống Design Token (bảng màu, khoảng cách, bo góc, đổ bóng và khung tối đa)
+ * dùng thống nhất trên toàn bộ màn hình và component của ứng dụng Smart Garden.
+ */
 import { Platform } from 'react-native';
 
 export const COLORS = {

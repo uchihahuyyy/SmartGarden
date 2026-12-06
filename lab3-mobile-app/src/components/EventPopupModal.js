@@ -1,3 +1,8 @@
+/**
+ * EventPopupModal.js - Hộp thoại thông báo nổi (Popup) toàn cục.
+ * Tự động xuất hiện khi có cảnh báo cạn nước (<= 15%), đổi trạng thái Bơm/Đèn/Mái che
+ * hoặc cảnh báo độ ẩm không khí bất thường; tự đóng sau 4,5 giây hoặc khi bấm "Đã hiểu".
+ */
 import React, { useEffect } from 'react';
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';

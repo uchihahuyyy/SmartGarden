@@ -1,3 +1,8 @@
+/**
+ * DeviceControlCard.js - Thẻ điều khiển/giám sát thiết bị tái sử dụng (Máy bơm, Đèn quang hợp, Mái che).
+ * Hỗ trợ nút gạt Bật/Tắt cho thiết bị tương tác hoặc nhãn "Tự động hoàn toàn" cho Mái che,
+ * đồng thời hiển thị dòng giải thích rõ lý do khi nút bị khóa (mất mạng, đang AUTO, hoặc cạn nước <= 15%).
+ */
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';

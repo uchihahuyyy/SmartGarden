@@ -1,3 +1,13 @@
+/**
+ * ConnectionScreen.js - Màn hình "Hệ thống" (Tab 3: Kết nối & Nhật ký MQTT).
+ *
+ * Chức năng chính:
+ *   - Hiển thị thông số kết nối EMQX Cloud Serverless (Host, WSS :8084/mqtt, User ACL, Client ID),
+ *     trạng thái ESP32 ONLINE/OFFLINE (từ LWT `smartgarden/status`) và số lần thử kết nối lại.
+ *   - Cho phép bật/tắt tự động kết nối lại, bấm Kết nối lại hoặc Ngắt kết nối chủ động để kiểm thử.
+ *   - Cung cấp khung Nhật ký bản tin MQTT thời gian thực gồm 5 bộ lọc (Tất cả, Lệnh gửi,
+ *     Trạng thái, Cảm biến, Hệ thống) cùng nút Tạm dừng/Tiếp tục giúp dễ quan sát khi bảo vệ đồ án.
+ */
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ScrollView,
@@ -30,6 +40,7 @@ const LOG_FILTERS = [
   { key: 'SYS', label: 'Hệ thống' },
 ];
 
+// Hàm lọc một dòng nhật ký MQTT theo 5 nhóm hiển thị (ALL, PUB, STATE, SENSOR, SYS)
 function matchesFilter(item, filterKey) {
   if (filterKey === 'ALL') return true;
   if (filterKey === 'PUB') return item.direction === 'PUB';
@@ -87,6 +98,7 @@ export default function ConnectionScreen() {
     [sourceLogs, activeFilter]
   );
 
+  // Đóng băng danh sách log đang xem (lưu bản chụp tạm thời) trong khi dữ liệu vẫn nhận ngầm
   const handleTogglePause = () => {
     if (isPaused) {
       setPausedSnapshot(null);

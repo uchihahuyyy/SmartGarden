@@ -1,3 +1,7 @@
+/**
+ * ConnectionBanner.js - Thanh hiển thị trạng thái kết nối MQTT Broker WSS
+ * (Đã kết nối / Đang kết nối / Đang kết nối lại / Mất kết nối) kèm nút thử kết nối lại nhanh.
+ */
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';

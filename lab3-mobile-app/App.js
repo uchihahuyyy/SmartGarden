@@ -1,3 +1,15 @@
+/**
+ * App.js - Điểm khởi chạy (Entry Point) của ứng dụng di động Smart Garden (React Native / Expo).
+ *
+ * Nhiệm vụ chính:
+ *   1. Tự động kết nối MQTT Broker (EMQX Cloud WSS :8084/mqtt) ngay khi mở app
+ *      và dọn dẹp kết nối khi thoát (useEffect).
+ *   2. Cấu hình thanh điều hướng Bottom Tab dạng nổi gồm 3 màn hình:
+ *      - Vườn cây (HomeScreen): Xem cảm biến, biểu đồ, điều khiển thiết bị & mô phỏng.
+ *      - Ngưỡng (SettingsScreen): Cài đặt ngưỡng độ ẩm đất (0–100%) có kiểm tra hợp lệ.
+ *      - Hệ thống (ConnectionScreen): Thông tin kết nối EMQX & nhật ký bản tin MQTT.
+ *   3. Gắn EventPopupModal ở cấp toàn cục để hiển thị cảnh báo/sự kiện trên mọi tab.
+ */
 import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -15,6 +27,7 @@ import ConnectionScreen from './src/screens/ConnectionScreen';
 
 const Tab = createBottomTabNavigator();
 
+// Ánh xạ tên tab -> [icon khi đang chọn, icon khi không chọn] của bộ Ionicons
 const VALID_TAB_ICONS = {
   Home: ['leaf', 'leaf-outline'],
   Settings: ['options', 'options-outline'],
@@ -22,14 +35,17 @@ const VALID_TAB_ICONS = {
 };
 
 export default function App() {
+  // Lưu sự kiện cảnh báo/đổi trạng thái mới nhất để hiển thị popup toàn cục
   const [activeEvent, setActiveEvent] = useState(null);
 
+  // Vòng đời khởi tạo ứng dụng: mở kết nối MQTT một lần và đăng ký lắng nghe sự kiện
   useEffect(() => {
     mqttClientService.connect();
     const unsub = mqttClientService.subscribe((nextState) => {
       setActiveEvent(nextState.activeEvent);
     });
     return () => {
+      // Hủy đăng ký và ngắt kết nối khi ứng dụng unmount
       unsub();
       mqttClientService.disconnect();
     };

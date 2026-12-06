@@ -10,8 +10,10 @@ import { DemoSimulator, DEMO_SCENARIOS } from '../models/DemoSimulator';
 import { GardenState } from '../models/GardenState';
 import { ThresholdPolicy } from '../models/ThresholdPolicy';
 
+// Giới hạn tối đa 80 bản tin lưu trong nhật ký MQTT trên RAM
 const MAX_LOGS = 80;
 
+// Định dạng giờ:phút:giây (HH:MM:SS) để hiển thị thời gian cập nhật & nhật ký
 function formatTime(date = new Date()) {
   const hh = String(date.getHours()).padStart(2, '0');
   const mm = String(date.getMinutes()).padStart(2, '0');
@@ -19,25 +21,33 @@ function formatTime(date = new Date()) {
   return `${hh}:${mm}:${ss}`;
 }
 
+// Sinh mã Client ID ngẫu nhiên cho mỗi phiên mở App để tránh đụng độ trên EMQX Broker
 function generateClientId() {
   const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
   return `smartgarden_app_${rand}`;
 }
 
 /**
- * MqttClientService - Singleton OOP quan ly ket noi WSS, dong bo 10 topic,
- * che do Demo Simulator tai cho va phat su kien Popup khi thiet bi kich hoat.
+ * MqttClientService - Lớp dịch vụ trung tâm (Singleton + Observer Pattern).
+ *
+ * Nguyên tắc tách lớp kiến trúc:
+ *   - Mọi giao tiếp MQTT (kết nối WSS, subscribe, publish, tự động kết nối lại) đều đi qua lớp này;
+ *     các màn hình (screens/) và giao diện (components/) KHÔNG gọi trực tiếp `paho-mqtt`.
+ *   - Áp dụng Single Source of Truth: trạng thái Bơm/Đèn/Mái che/Chế độ chỉ đổi thật sự
+ *     khi nhận được bản tin phản hồi từ các topic `.../state` (Retain) của ESP32.
+ *   - Hỗ trợ chế độ Mô phỏng (Demo Mode) có cơ chế chụp ảnh (liveSnapshot) và khôi phục
+ *     dữ liệu thật khi tắt mô phỏng để không bao giờ bị lẫn dữ liệu giả với dữ liệu ESP32.
  */
 export class MqttClientService {
   constructor() {
     this.client = null;
     this.reconnectTimer = null;
-    this.manualDisconnect = false;
-    this.listeners = new Set();
+    this.manualDisconnect = false; // Cờ đánh dấu người dùng chủ động ngắt -> không tự reconnect
+    this.listeners = new Set();    // Danh sách callback các màn hình đang lắng nghe state (Observer Pattern)
     this.thresholdPolicy = new ThresholdPolicy();
     this.demoSimulator = new DemoSimulator(this.thresholdPolicy);
-    this.hasReceivedLiveTelemetry = false;
-    this.liveSnapshot = null;
+    this.hasReceivedLiveTelemetry = false; // Chặn hiện popup khi vừa mở app nhận gói Retain cũ
+    this.liveSnapshot = null;      // Lưu bản chụp dữ liệu thật từ ESP32 trong lúc bật chế độ Mô phỏng
     this.state = new GardenState({ clientId: generateClientId() });
   }
 
@@ -49,6 +59,7 @@ export class MqttClientService {
     return this.thresholdPolicy;
   }
 
+  // Đăng ký lắng nghe thay đổi trạng thái (Observer Pattern) và trả về hàm hủy đăng ký
   subscribe(listener) {
     this.listeners.add(listener);
     listener(this.state);
@@ -57,11 +68,13 @@ export class MqttClientService {
     };
   }
 
+  // Cập nhật state bất biến và thông báo đồng loạt cho tất cả màn hình đang mở
   _emit(partial) {
     this.state = this.state.cloneWith(partial);
     this.listeners.forEach((listener) => listener(this.state));
   }
 
+  // Ghi một dòng vào nhật ký bản tin MQTT (hướng: SYS | SUB | PUB | ERR | DEMO)
   _appendLog(direction, topic, payload, meta = '') {
     const entry = {
       id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -86,8 +99,12 @@ export class MqttClientService {
   }
 
   /**
-   * Phat hien thay doi trang thai thiet bi, khoa an toan nuoc <= 15%
-   * hoac canh bao do am khong khi de hien Popup thong bao.
+   * So sánh trạng thái trước và sau khi nhận dữ liệu mới để tạo sự kiện hiển thị Popup:
+   *   1. Cảnh báo cạn nước (<= 15%) khóa máy bơm / mở khóa khi nước > 15%.
+   *   2. Mái che nắng chuyển giữa MỞ (0°) và ĐÓNG (90°).
+   *   3. Máy bơm chuyển giữa BẬT và TẮT.
+   *   4. Đèn quang hợp chuyển giữa BẬT và TẮT.
+   *   5. Cảnh báo độ ẩm không khí quá khô (< 40%) hoặc quá ẩm (> 85%).
    */
   _buildTransitionEvent(
     prevDevices,
@@ -236,9 +253,11 @@ export class MqttClientService {
   }
 
   // =====================================================
-  // CHE DO DEMO SIMULATOR TRUC TIEP TREN APP
+  // CHẾ ĐỘ MÔ PHỎNG TRỰC TIẾP TRÊN ỨNG DỤNG (DEMO MODE)
   // =====================================================
 
+  // Bật/tắt chế độ mô phỏng: khi bật sẽ chụp lại dữ liệu thật (liveSnapshot),
+  // khi tắt sẽ khôi phục đúng dữ liệu thật mới nhất từ ESP32.
   setDemoMode(enabled) {
     const nextEnabled = Boolean(enabled);
     if (!nextEnabled) {
@@ -273,7 +292,7 @@ export class MqttClientService {
       };
     }
 
-    // Khoi tao bo gia tri sat nguong khi chua co du lieu de chi can bam 1-2 lan la thay hieu ung
+    // Khởi tạo bộ giá trị sát ngưỡng khi chưa có dữ liệu để chỉ cần bấm 1-2 lần là thấy hiệu ứng
     const baseTelemetry = {
       temperature: this.state.telemetry.temperature ?? 30.0,
       humidity: this.state.telemetry.humidity ?? 65.0,
@@ -311,6 +330,7 @@ export class MqttClientService {
     );
   }
 
+  // Áp dụng giá trị cảm biến mô phỏng người dùng vừa bấm tăng/giảm, tính lại thiết bị và cập nhật biểu đồ
   applyDemoTelemetry(patch) {
     if (!this.state.demoMode) return;
 
@@ -367,13 +387,14 @@ export class MqttClientService {
     });
   }
 
+  // Kích hoạt nhanh một trong 5 kịch bản môi trường cài sẵn (Lý tưởng, Nắng gắt, Đất khô, Cạn nước, Trời tối)
   applyDemoScenario(scenarioId) {
     const found = DEMO_SCENARIOS.find((s) => s.id === scenarioId);
     if (!found) return;
     if (!this.state.demoMode) {
       this.setDemoMode(true);
     } else if (this.state.devices.mode !== 'AUTO') {
-      // Dam bao kich ban nhanh luon kich hoat tu dong ke ca khi truoc do dang o MANUAL
+      // Bảo đảm kịch bản nhanh luôn chạy ở chế độ Tự động kể cả khi trước đó đang ở Thủ công
       this._emit({
         devices: { ...this.state.devices, mode: 'AUTO' },
       });
@@ -383,9 +404,10 @@ export class MqttClientService {
   }
 
   // =====================================================
-  // KET NOI MQTT OVER WSS (PAHO-MQTT)
+  // KẾT NỐI MQTT OVER WSS (THƯ VIỆN PAHO-MQTT)
   // =====================================================
 
+  // Bật/tắt tùy chọn tự động kết nối lại sau mỗi 5 giây
   setAutoReconnect(enabled) {
     const nextEnabled = Boolean(enabled);
     this._emit({ autoReconnect: nextEnabled });
@@ -406,6 +428,7 @@ export class MqttClientService {
     }
   }
 
+  // Hẹn giờ tự động kết nối lại sau reconnectDelayMs (5 giây) nếu không phải người dùng chủ động ngắt
   _scheduleReconnect() {
     this._clearReconnectTimer();
     if (this.manualDisconnect || !this.state.autoReconnect) {
@@ -431,6 +454,9 @@ export class MqttClientService {
     }, MQTT_BROKER_CONFIG.reconnectDelayMs);
   }
 
+  // Khởi tạo phiên kết nối bảo mật WSS tới EMQX Cloud Serverless và gắn 2 callback chính:
+  //   - onConnectionLost: phát hiện rớt mạng -> khóa nút điều khiển & kích hoạt tự kết nối lại.
+  //   - onMessageArrived: nhận gói tin từ 10 topic để cập nhật giao diện theo thời gian thực.
   connect(isRetry = false) {
     this._clearReconnectTimer();
     this.manualDisconnect = false;
@@ -528,6 +554,7 @@ export class MqttClientService {
     }
   }
 
+  // Ngắt kết nối chủ động (không tự động reconnect trừ khi người dùng bấm Kết nối lại)
   disconnect() {
     this.manualDisconnect = true;
     this._clearReconnectTimer();
@@ -562,6 +589,9 @@ export class MqttClientService {
     this.connect(false);
   }
 
+  // Đăng ký nhận (Subscribe) 10 topic theo hợp đồng ACL:
+  //   - 5 topic cảm biến dùng QoS 0 (gửi liên tục mỗi 3s, ưu tiên nhẹ băng thông).
+  //   - 5 topic trạng thái thiết bị + LWT dùng QoS 1 (bảo đảm đồng bộ chính xác).
   _subscribeAllTopics() {
     if (!this.client || !this.client.isConnected()) return;
 
@@ -598,6 +628,7 @@ export class MqttClientService {
     );
   }
 
+  // Xử lý mọi bản tin MQTT đến từ EMQX Broker (phân loại theo topic và cập nhật GardenState)
   _handleIncomingMessage(message) {
     const topic = message.destinationName;
     const rawPayload = String(message.payloadString ?? '').trim();
@@ -606,7 +637,8 @@ export class MqttClientService {
 
     this._appendLog('SUB', topic, rawPayload, retainLabel);
 
-    // Khi dang bat che do Mo phong, van cap nhat ngam vao liveSnapshot de khi thoat khoi phuc du lieu that moi nhat
+    // Khi đang bật chế độ Mô phỏng, vẫn cập nhật ngầm dữ liệu ESP32 vào liveSnapshot
+    // để lúc tắt mô phỏng có ngay số liệu thật mới nhất mà không làm nhảy giao diện mô phỏng.
     if (this.state.demoMode) {
       if (this.liveSnapshot) {
         const snapPatch = {};
@@ -747,7 +779,7 @@ export class MqttClientService {
         break;
     }
 
-    // Chi bat Popup sau khi da qua dot dong bo Retain ban dau
+    // Chỉ bật Popup khi đây là gói tin mới thực sự (không bật popup cho gói Retain đồng bộ lúc vừa mở app)
     let event = null;
     if (!message.retained && this.hasReceivedLiveTelemetry) {
       event = this._buildTransitionEvent(
@@ -775,6 +807,7 @@ export class MqttClientService {
     });
   }
 
+  // Gửi một lệnh điều khiển/cài đặt xuống ESP32 qua MQTT Broker với QoS 1 (At Least Once)
   publishCommand(topic, payload) {
     if (!this.client || !this.client.isConnected()) {
       const msg = 'Không thể gửi lệnh khi ứng dụng chưa kết nối Broker.';
@@ -798,6 +831,7 @@ export class MqttClientService {
     }
   }
 
+  // Gửi lệnh chuyển chế độ AUTO / MANUAL tới topic `smartgarden/mode/set` (QoS 1)
   setMode(mode) {
     if (!this.state.canControlDevice) {
       return { ok: false, error: 'Chưa kết nối MQTT Broker.' };
@@ -830,6 +864,7 @@ export class MqttClientService {
     return this.publishCommand(PUBLISH_TOPICS.MODE_SET, normalized);
   }
 
+  // Gửi lệnh bật/tắt máy bơm tới `smartgarden/pump/set` (chỉ cho phép khi đang MANUAL và mực nước > 15%)
   setPump(turnOn) {
     if (!this.state.canTogglePump) {
       return {
@@ -863,6 +898,7 @@ export class MqttClientService {
     return this.publishCommand(PUBLISH_TOPICS.PUMP_SET, target);
   }
 
+  // Gửi lệnh bật/tắt đèn quang hợp tới `smartgarden/growlight/set` (chỉ cho phép khi đang MANUAL)
   setGrowLight(turnOn) {
     if (!this.state.canToggleGrowlight) {
       return {
@@ -896,6 +932,7 @@ export class MqttClientService {
     return this.publishCommand(PUBLISH_TOPICS.GROWLIGHT_SET, target);
   }
 
+  // Kiểm tra hợp lệ ngưỡng độ ẩm đất (0–100) qua ThresholdPolicy rồi publish tới `smartgarden/threshold/soil`
   setSoilThreshold(rawInput) {
     if (!this.state.canControlDevice) {
       return { ok: false, error: 'Chưa kết nối MQTT Broker.' };
@@ -941,4 +978,5 @@ export class MqttClientService {
   }
 }
 
+// Xuất duy nhất một thể hiện (Singleton) để mọi màn hình dùng chung một kết nối MQTT
 export const mqttClientService = new MqttClientService();

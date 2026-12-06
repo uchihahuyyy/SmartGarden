@@ -1,3 +1,8 @@
+/**
+ * LiveTrendCard.js - Biểu đồ cột theo dõi trực tiếp 16 mẫu cảm biến gần nhất (lưu trên RAM).
+ * Hỗ trợ chuyển nhanh giữa 5 thông số (Độ ẩm đất, Nhiệt độ, Mực nước, Ánh sáng, Độ ẩm KK)
+ * kèm đường đứt nét đánh dấu ngưỡng tự động/an toàn tương ứng.
+ */
 import React, { useState } from 'react';
 import {
   ScrollView,

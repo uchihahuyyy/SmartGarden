@@ -1,8 +1,10 @@
 import { GARDEN_LIMITS } from '../constants/mqttConfig';
 import { defaultThresholdPolicy } from './ThresholdPolicy';
 
+// Số mẫu dữ liệu gần nhất giữ trên RAM cho biểu đồ theo dõi trực tiếp (LiveTrendCard)
 const MAX_HISTORY_POINTS = 16;
 
+// Thêm một giá trị cảm biến mới vào cuối chuỗi và chỉ giữ tối đa MAX_HISTORY_POINTS mẫu gần nhất
 function appendSeries(list = [], val) {
   if (val === null || val === undefined || Number.isNaN(val)) {
     return list;
@@ -11,8 +13,11 @@ function appendSeries(list = [], val) {
 }
 
 /**
- * GardenState - Lop OOP dong goi trang thai cam bien, lich su do gan nhat,
- * thiet bi, che do mo phong, popup su kien va cac quy tac an toan.
+ * GardenState - Lớp mô hình (OOP Model) đóng gói toàn bộ trạng thái ứng dụng theo kiểu bất biến (Immutable):
+ *   - Trạng thái kết nối Broker WSS & trạng thái ONLINE/OFFLINE của ESP32 (LWT).
+ *   - Giá trị hiện tại + lịch sử 16 mẫu gần nhất của 5 cảm biến.
+ *   - Trạng thái thực tế của 4 đối tượng điều khiển (Bơm, Đèn quang hợp, Mái che, Chế độ AUTO/MANUAL).
+ *   - Các quy tắc an toàn và điều kiện khóa nút điều khiển (getter: isWaterCritical, canTogglePump...).
  */
 export class GardenState {
   constructor(initial = {}) {
@@ -25,12 +30,13 @@ export class GardenState {
     this.lastUpdatedAt = initial.lastUpdatedAt ?? null;
     this.deviceStatus = initial.deviceStatus ?? 'UNKNOWN';
 
-    // Che do mo phong truc tiep tren App
+    // Bật/tắt chế độ mô phỏng trực tiếp ngay trên giao diện ứng dụng
     this.demoMode = initial.demoMode ?? false;
 
-    // Popup thong bao moi nhat khi thiet bi kich hoat / canh bao an toan
+    // Sự kiện cảnh báo/đổi trạng thái mới nhất để hiển thị popup thông báo
     this.activeEvent = initial.activeEvent ?? null;
 
+    // Dữ liệu đo mới nhất của 5 cảm biến (null nghĩa là chưa nhận được gói tin đầu tiên)
     this.telemetry = {
       temperature: initial.telemetry?.temperature ?? null,
       humidity: initial.telemetry?.humidity ?? null,
@@ -39,7 +45,7 @@ export class GardenState {
       light: initial.telemetry?.light ?? null,
     };
 
-    // Luu lich su 16 diem do gan nhat tren RAM phuc vu bieu do truc quan
+    // Lưu lịch sử 16 điểm đo gần nhất trên RAM phục vụ biểu đồ trực quan
     this.history = {
       temperature: initial.history?.temperature ?? [],
       humidity: initial.history?.humidity ?? [],
@@ -48,6 +54,7 @@ export class GardenState {
       light: initial.history?.light ?? [],
     };
 
+    // Trạng thái thiết bị đồng bộ từ Broker (Single Source of Truth từ các topic .../state Retain)
     this.devices = {
       pump: initial.devices?.pump ?? 'OFF',
       growLight: initial.devices?.growLight ?? 'OFF',
@@ -60,6 +67,7 @@ export class GardenState {
     this.logs = initial.logs ?? [];
   }
 
+  // Tạo bản sao lịch sử mới khi có thêm một hoặc nhiều chỉ số cảm biến vừa cập nhật
   static pushHistory(currentHistory, patch = {}) {
     return {
       temperature:
@@ -85,6 +93,7 @@ export class GardenState {
     };
   }
 
+  // Cảnh báo cạn nước: true khi mực nước bồn <= 15% (kích hoạt khóa an toàn máy bơm)
   get isWaterCritical() {
     return (
       this.telemetry.waterLevel !== null &&
@@ -92,24 +101,31 @@ export class GardenState {
     );
   }
 
+  // Kiểm tra hệ thống có đang chạy ở chế độ Tự động (AUTO) hay không
   get isAutoMode() {
     return this.devices.mode === 'AUTO';
   }
 
+  // Cho phép gửi lệnh điều khiển khi đã kết nối Broker WSS (hoặc đang ở chế độ Mô phỏng)
+  // Lưu ý: chỉ khóa khi mất kết nối Broker, không khóa cứng theo LWT OFFLINE để thuận tiện kiểm thử trực tiếp
   get canControlDevice() {
     return this.isConnected || this.demoMode;
   }
 
+  // Nút bật/tắt máy bơm chỉ mở khi: có kết nối + đang ở Thủ công + bồn nước KHÔNG cạn (> 15%)
   get canTogglePump() {
     return this.canControlDevice && !this.isAutoMode && !this.isWaterCritical;
   }
 
+  // Nút bật/tắt đèn quang hợp chỉ mở khi: có kết nối + đang ở Thủ công
   get canToggleGrowlight() {
     return this.canControlDevice && !this.isAutoMode;
   }
 
   /**
-   * Danh gia ngan gon tinh trang tong quan cua khu vuon de hien tren the Hero.
+   * Đánh giá nhanh tình trạng tổng quan khu vườn theo mức độ ưu tiên
+   * (Cạn nước -> Nắng nóng -> Đang tưới -> Đất khô -> Đèn đang bật -> Không khí -> Ổn định)
+   * để hiển thị trên dải tóm tắt ở đầu màn hình chính.
    */
   getGardenSummary() {
     const { temperature, humidity, soil, waterLevel, light } = this.telemetry;
@@ -200,6 +216,7 @@ export class GardenState {
     };
   }
 
+  // Trả về lý do cụ thể khi nút máy bơm bị khóa để hiển thị cho người dùng hiểu rõ
   getPumpDisabledReason() {
     if (!this.canControlDevice) {
       return 'Đã khóa: Ứng dụng đang mất kết nối MQTT Broker.';
@@ -216,6 +233,7 @@ export class GardenState {
     return null;
   }
 
+  // Trả về lý do cụ thể khi nút đèn quang hợp bị khóa
   getGrowlightDisabledReason() {
     if (!this.canControlDevice) {
       return 'Đã khóa: Ứng dụng đang mất kết nối MQTT Broker.';
@@ -226,6 +244,7 @@ export class GardenState {
     return null;
   }
 
+  // Tạo một instance GardenState mới chứa phần dữ liệu thay đổi để React phát hiện re-render chuẩn xác
   cloneWith(partial = {}) {
     return new GardenState({
       ...this,

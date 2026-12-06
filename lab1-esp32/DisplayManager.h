@@ -7,9 +7,16 @@
 #include "Config.h"
 #include "SensorManager.h"
 
-// =====================================================
-// DisplayManager.h - Dong goi man hinh OLED SSD1306
-// =====================================================
+// =========================================================================
+// DisplayManager.h — Lớp OOP hiển thị tại chỗ trên màn hình OLED SSD1306 (128x64)
+// Vai trò:
+//   Cập nhật không chặn mỗi 500ms hiển thị 5 dòng thông tin:
+//   Dòng 1: Trạng thái WiFi/MQTT & chế độ AUTO/MAN
+//   Dòng 2: Nhiệt độ (T) & Độ ẩm không khí (H)
+//   Dòng 3: Độ ẩm đất (Soil) & Ánh sáng (Lgt)
+//   Dòng 4: Mực nước (Water) + cảnh báo "!LOCK!" khi <= 15%
+//   Dòng 5: Trạng thái Bơm (P), Đèn (L), Mái che (R)
+// =========================================================================
 
 class DisplayManager {
 public:

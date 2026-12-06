@@ -4,9 +4,16 @@
 #include <ESP32Servo.h>
 #include "Config.h"
 
-// =====================================================
-// ActuatorManager.h - Dong goi co cau chap hanh & Khoa an toan bom
-// =====================================================
+// =========================================================================
+// ActuatorManager.h — Lớp OOP điều khiển 3 cơ cấu chấp hành & Khóa an toàn bơm
+// Vai trò:
+//   - Relay (GPIO 12): điều khiển máy bơm nước tưới cây
+//   - LED vàng (GPIO 2): điều khiển đèn quang hợp
+//   - Servo (GPIO 13): đóng (90°) / mở (0°) mái che nắng
+// Điểm bảo vệ cốt lõi (trả lời vấn đáp):
+//   Khóa an toàn mực nước <= 15% được đóng gói KÍN bên trong setPump() và
+//   enforcePumpSafety() nên ở CẢ chế độ AUTO lẫn MANUAL đều không thể bật bơm khi cạn.
+// =========================================================================
 
 class ActuatorManager {
 public:
@@ -26,8 +33,9 @@ public:
     _roofServo.write(0); // Mac dinh mo mai che (OPEN)
   }
 
-  // Khoa bao ve phan cung dong goi kin ben trong class:
-  // Khi muc nuoc <= 15%, luon chan bat va ep ngat Relay o ca AUTO & MANUAL.
+  // Khóa bảo vệ phần cứng máy bơm đóng gói kín bên trong lớp:
+  // Nếu mực nước <= 15%, luôn từ chối lệnh bật và cưỡng chế ngắt Relay (LOW).
+  // Trả về true nếu trạng thái bơm thực sự thay đổi để Controller gửi MQTT Retain.
   bool setPump(bool turnOn, int waterLevel) {
     if (turnOn && waterLevel <= GardenConfig::MIN_WATER_LEVEL) {
       Serial.println("[Actuator] SAFETY LOCK: Water level <= 15%, pump blocked!");
@@ -40,7 +48,7 @@ public:
     return changed;
   }
 
-  // Kiem tra cuong che ngat bom neu muc nuoc giam xuong <= 15% trong khi bom dang chay
+  // Kiểm tra cưỡng chế ngắt bơm ngay lập tức nếu mực nước tụt xuống <= 15% khi bơm đang chạy
   bool enforcePumpSafety(int waterLevel) {
     if (waterLevel <= GardenConfig::MIN_WATER_LEVEL && _pumpOn) {
       Serial.println("[Actuator] SAFETY LOCK TRIGGERED: Stopping pump immediately.");
@@ -49,6 +57,7 @@ public:
     return false;
   }
 
+  // Bật / tắt đèn quang hợp (LED GPIO 2); trả về true nếu trạng thái thay đổi
   bool setGrowLight(bool turnOn) {
     bool changed = (_growLightOn != turnOn);
     _growLightOn = turnOn;
@@ -56,6 +65,7 @@ public:
     return changed;
   }
 
+  // Đóng (90°) hoặc mở (0°) mái che nắng qua động cơ Servo (GPIO 13)
   bool setRoof(bool closeRoof) {
     bool changed = (_roofClosed != closeRoof);
     _roofClosed = closeRoof;

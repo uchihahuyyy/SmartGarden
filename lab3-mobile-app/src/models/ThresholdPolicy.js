@@ -1,8 +1,10 @@
 import { GARDEN_LIMITS } from '../constants/mqttConfig';
 
 /**
- * ThresholdPolicy - Dong goi quy tac validation nguong do am dat
- * va tinh nguong tat Hysteresis cho may bom.
+ * ThresholdPolicy - Lớp nghiệp vụ (OOP Model) đóng gói quy tắc:
+ *   1. Kiểm tra hợp lệ (Validation) ngưỡng độ ẩm đất nhập từ người dùng trước khi publish MQTT.
+ *   2. Tính ngưỡng tắt máy bơm theo khoảng đệm trễ (Hysteresis): min(ngưỡng + 15, 100)
+ *      giúp chống hiện tượng relay đóng/ngắt liên tục quanh điểm ngưỡng.
  */
 export class ThresholdPolicy {
   constructor({
@@ -18,7 +20,8 @@ export class ThresholdPolicy {
   }
 
   /**
-   * Kiem tra hop le chuoi nguong nhap tu nguoi dung (chi nhan so nguyen 0..100).
+   * Kiểm tra hợp lệ chuỗi ngưỡng người dùng nhập (chỉ nhận số nguyên từ 0 đến 100).
+   * Chặn hoàn toàn: chuỗi rỗng, ký tự chữ, số âm, số thập phân và giá trị ngoài miền 0..100.
    * @param {string|number} rawInput
    * @returns {{ valid: boolean, value?: number, error?: string }}
    */
@@ -38,6 +41,7 @@ export class ThresholdPolicy {
       };
     }
 
+    // Biểu thức chính quy chỉ cho phép toàn bộ ký tự là chữ số 0-9 (loại chữ, dấu '-', dấu '.')
     if (!/^\d+$/.test(trimmed)) {
       return {
         valid: false,
@@ -57,7 +61,8 @@ export class ThresholdPolicy {
   }
 
   /**
-   * Tinh nguong tat may bom theo Hysteresis: min(threshold + 15, 100).
+   * Tính ngưỡng tắt máy bơm theo vùng đệm +15%: min(onThreshold + 15, 100).
+   * Ví dụ: nhập ngưỡng bật 30% -> máy bơm tự bật khi < 30% và chỉ tắt khi >= 45%.
    * @param {number} onThreshold
    * @returns {number}
    */
@@ -71,7 +76,7 @@ export class ThresholdPolicy {
   }
 
   /**
-   * Mo ta ngan gon dai Hysteresis bat/tat bom.
+   * Tạo câu mô tả ngắn gọn khoảng bật/tắt máy bơm để hiển thị trên màn hình Cài đặt.
    * @param {number} onThreshold
    * @returns {string}
    */
