@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: smart-garden-app
+    runtime: static
+    rootDir: lab3-mobile-app
+    buildCommand: npm install && npm run build:web
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22.19.0"
+      - key: EXPO_NO_TELEMETRY
+        value: "1"
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

@@ -137,7 +137,7 @@ export default function LiveTrendCard({ history, soilThreshold }) {
         </View>
       </View>
 
-      {/* Metric Selector Pills */}
+      {/* Các nút chọn nhanh 5 chỉ số trên 1 hàng ngang gọn gàng */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -160,7 +160,7 @@ export default function LiveTrendCard({ history, soilThreshold }) {
             >
               <Ionicons
                 name={item.icon}
-                size={13}
+                size={12}
                 color={isSelected ? item.color : COLORS.textSecondary}
               />
               <Text
@@ -310,14 +310,14 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   tabsRow: {
-    gap: 6,
+    gap: 5,
     paddingBottom: SPACING.sm,
   },
   metricChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 11,
+    gap: 4,
+    paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: RADIUS.pill,
     borderWidth: 1,
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surfaceSoft,
   },
   metricChipText: {
-    fontSize: 11.5,
+    fontSize: 10.5,
     fontWeight: '700',
     color: COLORS.textSecondary,
   },
