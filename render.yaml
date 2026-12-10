@@ -1,4 +1,44 @@
+databases:
+  - name: smart-garden-db
+    plan: free
+    databaseName: smartgarden
+    user: smartgarden
+
 services:
+  - type: web
+    name: smart-garden-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22.19.0"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smart-garden-db
+          property: connectionString
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: MQTT_ENABLED
+        value: "true"
+      - key: MQTT_HOST
+        value: w1e6b610.ala.asia-southeast1.emqxsl.com
+      - key: MQTT_PORT
+        value: "8883"
+      - key: MQTT_USERNAME
+        value: mobile_app
+      - key: MQTT_PASSWORD
+        sync: false
+
   - type: web
     name: smart-garden-app
     runtime: static

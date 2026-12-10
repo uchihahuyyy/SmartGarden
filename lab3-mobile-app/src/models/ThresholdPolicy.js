@@ -1,4 +1,4 @@
-import { GARDEN_LIMITS } from '../constants/mqttConfig';
+import { GARDEN_LIMITS } from '../constants/mqttConfig.js';
 
 /**
  * ThresholdPolicy - Lớp nghiệp vụ (OOP Model) đóng gói quy tắc:

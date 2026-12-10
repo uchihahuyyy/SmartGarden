@@ -20,8 +20,10 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { COLORS, LAYOUT, RADIUS, SHADOWS } from './src/constants/theme';
 import { mqttClientService } from './src/services/MqttClientService';
+import { backendApiService } from './src/services/BackendApiService';
 import EventPopupModal from './src/components/EventPopupModal';
 import HomeScreen from './src/screens/HomeScreen';
+import AutomationScreen from './src/screens/AutomationScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import ConnectionScreen from './src/screens/ConnectionScreen';
 
@@ -30,6 +32,7 @@ const Tab = createBottomTabNavigator();
 // Ánh xạ tên tab -> [icon khi đang chọn, icon khi không chọn] của bộ Ionicons
 const VALID_TAB_ICONS = {
   Home: ['leaf', 'leaf-outline'],
+  Automation: ['calendar', 'calendar-outline'],
   Settings: ['options', 'options-outline'],
   Connection: ['pulse', 'pulse-outline'],
 };
@@ -41,6 +44,7 @@ export default function App() {
   // Vòng đời khởi tạo ứng dụng: mở kết nối MQTT một lần và đăng ký lắng nghe sự kiện
   useEffect(() => {
     mqttClientService.connect();
+    backendApiService.checkHealth().catch(() => {});
     const unsub = mqttClientService.subscribe((nextState) => {
       setActiveEvent(nextState.activeEvent);
     });
@@ -101,6 +105,11 @@ export default function App() {
               name="Home"
               component={HomeScreen}
               options={{ title: 'Vườn cây' }}
+            />
+            <Tab.Screen
+              name="Automation"
+              component={AutomationScreen}
+              options={{ title: 'Lịch hẹn' }}
             />
             <Tab.Screen
               name="Settings"

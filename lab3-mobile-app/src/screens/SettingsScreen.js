@@ -23,7 +23,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { GARDEN_LIMITS, PUBLISH_TOPICS } from '../constants/mqttConfig';
 import { COLORS, LAYOUT, RADIUS, SHADOWS, SPACING } from '../constants/theme';
 import { mqttClientService } from '../services/MqttClientService';
+import { backendApiService } from '../services/BackendApiService';
 import ConnectionBanner from '../components/ConnectionBanner';
+import AlertChannelsCard from '../components/AlertChannelsCard';
+import AgronomyAdvisorCard from '../components/AgronomyAdvisorCard';
 
 const PRESET_VALUES = [20, 30, 45, 60];
 
@@ -86,6 +89,12 @@ export default function SettingsScreen() {
       return;
     }
 
+    if (!garden.demoMode && backendApiService.getState().isAdmin) {
+      backendApiService
+        .updateSettings({ soilThreshold: check.value })
+        .catch(() => {});
+    }
+
     setErrorMsg(null);
     setSuccessMsg(
       garden.demoMode
@@ -132,6 +141,13 @@ export default function SettingsScreen() {
                 onReconnectPress={() => mqttClientService.reconnectNow()}
               />
             ) : null}
+
+            <AgronomyAdvisorCard
+              onThresholdApplied={(val) => {
+                setInputValue(String(val));
+                setErrorMsg(null);
+              }}
+            />
 
             <View style={[styles.card, SHADOWS.card]}>
               <View style={styles.cardHeader}>
@@ -336,6 +352,8 @@ export default function SettingsScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
+
+            <AlertChannelsCard />
 
             <View style={[styles.card, SHADOWS.card]}>
               <View style={styles.cardHeader}>

@@ -23,6 +23,7 @@ import { MQTT_BROKER_CONFIG } from '../constants/mqttConfig';
 import { COLORS, LAYOUT, RADIUS, SHADOWS, SPACING } from '../constants/theme';
 import { mqttClientService } from '../services/MqttClientService';
 import ConnectionBanner from '../components/ConnectionBanner';
+import BackendAccountCard from '../components/BackendAccountCard';
 
 const DIR_BADGE = {
   SUB: { bg: 'rgba(56, 189, 248, 0.16)', text: '#38BDF8' },
@@ -255,6 +256,8 @@ export default function ConnectionScreen() {
               </TouchableOpacity>
             </View>
           </View>
+
+          <BackendAccountCard />
 
           {/* Terminal Dark Log Card */}
           <View style={[styles.terminalCard, SHADOWS.hero]}>

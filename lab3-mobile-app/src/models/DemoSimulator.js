@@ -1,5 +1,5 @@
-import { GARDEN_LIMITS } from '../constants/mqttConfig';
-import { defaultThresholdPolicy } from './ThresholdPolicy';
+import { GARDEN_LIMITS } from '../constants/mqttConfig.js';
+import { defaultThresholdPolicy } from './ThresholdPolicy.js';
 
 // 5 kịch bản thời tiết/môi trường cài sẵn để trình diễn nhanh các cơ chế tự động và bảo vệ
 export const DEMO_SCENARIOS = [

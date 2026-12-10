@@ -507,7 +507,7 @@ async function runAll() {
     log(`#${s.id} [${s.pass ? 'PASS' : 'FAIL'}] ${s.name} -> ${s.note}`);
   }
 
-  const outPath = path.resolve('d:/SmartGarden-main/lab2-broker/test-results.log');
+  const outPath = path.resolve(import.meta.dirname, 'test-results.log');
   fs.writeFileSync(outPath, logs.join('\n') + '\n', 'utf8');
   log(`Saved full log to ${outPath}`);
 

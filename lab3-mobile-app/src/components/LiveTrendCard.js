@@ -1,10 +1,11 @@
 /**
- * LiveTrendCard.js - Biểu đồ cột theo dõi trực tiếp 16 mẫu cảm biến gần nhất (lưu trên RAM).
+ * LiveTrendCard.js - Biểu đồ cột theo dõi cảm biến trực tiếp (16 mẫu RAM) & Lịch sử SQL (1h / 24h / 7d).
  * Hỗ trợ chuyển nhanh giữa 5 thông số (Độ ẩm đất, Nhiệt độ, Mực nước, Ánh sáng, Độ ẩm KK)
  * kèm đường đứt nét đánh dấu ngưỡng tự động/an toàn tương ứng.
  */
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,11 +15,51 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { GARDEN_LIMITS } from '../constants/mqttConfig';
 import { COLORS, RADIUS, SHADOWS, SPACING } from '../constants/theme';
+import { backendApiService } from '../services/BackendApiService';
 
 const TOTAL_SLOTS = 16;
 
+const RANGE_OPTIONS = [
+  { key: 'live', label: 'Trực tiếp' },
+  { key: '1h', label: '1 Giờ' },
+  { key: '24h', label: '24 Giờ' },
+  { key: '7d', label: '7 Ngày' },
+];
+
 export default function LiveTrendCard({ history, soilThreshold }) {
   const [selectedKey, setSelectedKey] = useState('soil');
+  const [rangeMode, setRangeMode] = useState('live');
+  const [apiState, setApiState] = useState(() => backendApiService.getState());
+  const [cloudData, setCloudData] = useState(null);
+  const [loadingCloud, setLoadingCloud] = useState(false);
+
+  useEffect(() => {
+    return backendApiService.subscribe((next) => {
+      setApiState(next);
+    });
+  }, []);
+
+  const fetchCloudRange = useCallback(async (targetRange) => {
+    if (targetRange === 'live') return;
+    if (!backendApiService.getState().isAuthenticated) {
+      setCloudData(null);
+      return;
+    }
+    setLoadingCloud(true);
+    const res = await backendApiService.fetchTelemetryHistory(targetRange);
+    setLoadingCloud(false);
+    if (res.ok) {
+      setCloudData(res);
+    } else {
+      setCloudData(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (rangeMode !== 'live') {
+      fetchCloudRange(rangeMode);
+    }
+  }, [rangeMode, apiState.isAuthenticated, fetchCloudRange]);
 
   const metrics = [
     {
@@ -84,16 +125,35 @@ export default function LiveTrendCard({ history, soilThreshold }) {
   ];
 
   const active = metrics.find((m) => m.key === selectedKey) || metrics[0];
-  const points = history?.[active.key] || [];
+
+  const isLive = rangeMode === 'live';
+  const livePoints = history?.[active.key] || [];
+  const cloudPoints = (cloudData?.points || [])
+    .map((p) => p[active.key])
+    .filter((v) => v !== null && v !== undefined);
+  const points = isLive ? livePoints : cloudPoints;
 
   const fmt = (val) => {
     if (val === null || val === undefined) return '--';
     return `${Number(val).toFixed(active.decimals)}${active.unit}`;
   };
 
-  const currentVal = points.length > 0 ? points[points.length - 1] : null;
-  const minVal = points.length > 0 ? Math.min(...points) : null;
-  const maxVal = points.length > 0 ? Math.max(...points) : null;
+  const cloudStat = cloudData?.stats?.[active.key] || null;
+  const centerVal = isLive
+    ? points.length > 0
+      ? points[points.length - 1]
+      : null
+    : cloudStat?.avg ?? null;
+  const minVal = isLive
+    ? points.length > 0
+      ? Math.min(...points)
+      : null
+    : cloudStat?.min ?? null;
+  const maxVal = isLive
+    ? points.length > 0
+      ? Math.max(...points)
+      : null
+    : cloudStat?.max ?? null;
 
   const toHeightPercent = (val) => {
     const ratio = (val - active.min) / (active.max - active.min);
@@ -129,12 +189,58 @@ export default function LiveTrendCard({ history, soilThreshold }) {
             <Ionicons name="stats-chart" size={16} color={active.color} />
           </View>
           <View>
-            <Text style={styles.title}>Biểu đồ theo dõi trực tiếp</Text>
+            <Text style={styles.title}>
+              {isLive ? 'Biểu đồ theo dõi trực tiếp' : 'Biểu đồ lịch sử Cloud SQL'}
+            </Text>
             <Text style={styles.subtitle}>
-              Lưu {points.length}/{TOTAL_SLOTS} mẫu đo gần nhất theo thời gian thực
+              {isLive
+                ? `Lưu ${points.length}/${TOTAL_SLOTS} mẫu đo gần nhất theo thời gian thực`
+                : `Tổng hợp ${cloudData?.sampleCount ?? 0} mẫu lưu trữ trong khung ${rangeMode}`}
             </Text>
           </View>
         </View>
+
+        {!isLive && apiState.isAuthenticated ? (
+          <TouchableOpacity
+            style={styles.reloadMiniBtn}
+            onPress={() => fetchCloudRange(rangeMode)}
+            disabled={loadingCloud}
+            accessibilityLabel="Tải lại biểu đồ lịch sử"
+          >
+            {loadingCloud ? (
+              <ActivityIndicator size="small" color={COLORS.primary} />
+            ) : (
+              <Ionicons name="refresh" size={15} color={COLORS.primary} />
+            )}
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      {/* Thanh chọn khung thời gian: Trực tiếp | 1 Giờ | 24 Giờ | 7 Ngày */}
+      <View style={styles.rangeSwitchRow}>
+        {RANGE_OPTIONS.map((opt) => {
+          const selected = rangeMode === opt.key;
+          return (
+            <TouchableOpacity
+              key={opt.key}
+              style={[
+                styles.rangePill,
+                selected && styles.rangePillActive,
+              ]}
+              onPress={() => setRangeMode(opt.key)}
+              activeOpacity={0.8}
+            >
+              <Text
+                style={[
+                  styles.rangePillText,
+                  selected && styles.rangePillTextActive,
+                ]}
+              >
+                {opt.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       {/* Các nút chọn nhanh 5 chỉ số trên 1 hàng ngang gọn gàng */}
@@ -176,16 +282,18 @@ export default function LiveTrendCard({ history, soilThreshold }) {
         })}
       </ScrollView>
 
-      {/* Min / Current / Max Strip */}
+      {/* Min / Current or Avg / Max Strip */}
       <View style={styles.statsRow}>
         <View style={styles.statBox}>
           <Text style={styles.statLabel}>Thấp nhất</Text>
           <Text style={styles.statVal}>{fmt(minVal)}</Text>
         </View>
         <View style={[styles.statBox, styles.statBoxHighlight]}>
-          <Text style={styles.statLabel}>Hiện tại</Text>
+          <Text style={styles.statLabel}>
+            {isLive ? 'Hiện tại' : 'Trung bình'}
+          </Text>
           <Text style={[styles.statVal, { color: active.color }]}>
-            {fmt(currentVal)}
+            {fmt(centerVal)}
           </Text>
         </View>
         <View style={styles.statBox}>
@@ -196,21 +304,33 @@ export default function LiveTrendCard({ history, soilThreshold }) {
 
       {/* Visual Column Chart */}
       <View style={styles.chartWrap}>
-        {points.length === 0 ? (
+        {!isLive && !apiState.isAuthenticated ? (
+          <View style={styles.emptyWrap}>
+            <Ionicons
+              name="cloud-offline-outline"
+              size={22}
+              color={COLORS.textMuted}
+            />
+            <Text style={styles.emptyText}>
+              Đăng nhập tài khoản Backend ở tab &quot;Hệ thống&quot; để xem dữ liệu
+              lịch sử {rangeMode}.
+            </Text>
+          </View>
+        ) : points.length === 0 ? (
           <View style={styles.emptyWrap}>
             <Ionicons name="pulse-outline" size={22} color={COLORS.textMuted} />
             <Text style={styles.emptyText}>
-              Đang thu thập dữ liệu đo để vẽ biểu đồ...
+              {loadingCloud
+                ? 'Đang tải chuỗi thời gian từ Database...'
+                : 'Đang thu thập dữ liệu đo để vẽ biểu đồ...'}
             </Text>
           </View>
         ) : (
           <View style={styles.plotArea}>
-            {/* Subtle horizontal grid lines */}
             <View style={[styles.gridLine, { bottom: '25%' }]} />
             <View style={[styles.gridLine, { bottom: '50%' }]} />
             <View style={[styles.gridLine, { bottom: '75%' }]} />
 
-            {/* Threshold Reference Line */}
             {thresholdBottomPercent !== null ? (
               <View
                 style={[
@@ -228,7 +348,6 @@ export default function LiveTrendCard({ history, soilThreshold }) {
               </View>
             ) : null}
 
-            {/* 16 Proportional Bars */}
             <View style={styles.barsRow}>
               {paddedSlots.map((val, idx) => {
                 const isLatest =
@@ -264,8 +383,12 @@ export default function LiveTrendCard({ history, soilThreshold }) {
         )}
 
         <View style={styles.axisRow}>
-          <Text style={styles.axisText}>Cũ hơn</Text>
-          <Text style={styles.axisText}>Mới nhất ({fmt(currentVal)})</Text>
+          <Text style={styles.axisText}>
+            {isLive ? 'Cũ hơn' : `Khung ${rangeMode} trước`}
+          </Text>
+          <Text style={styles.axisText}>
+            {isLive ? `Mới nhất (${fmt(centerVal)})` : `TB (${fmt(centerVal)})`}
+          </Text>
         </View>
       </View>
     </View>
@@ -285,12 +408,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xs,
   },
   titleLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
+    flex: 1,
   },
   iconBadge: {
     width: 36,
@@ -308,6 +432,42 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: COLORS.textMuted,
     marginTop: 1,
+  },
+  reloadMiniBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: COLORS.surfaceSoft,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rangeSwitchRow: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surfaceMuted,
+    borderRadius: RADIUS.sm,
+    padding: 3,
+    marginBottom: SPACING.xs,
+  },
+  rangePill: {
+    flex: 1,
+    minHeight: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 7,
+  },
+  rangePillActive: {
+    backgroundColor: COLORS.surface,
+  },
+  rangePillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  rangePillTextActive: {
+    color: COLORS.canopy,
+    fontWeight: '800',
   },
   tabsRow: {
     gap: 5,
@@ -373,11 +533,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+    paddingHorizontal: 12,
   },
   emptyText: {
     fontSize: 12,
     color: COLORS.textMuted,
     fontWeight: '600',
+    textAlign: 'center',
+    lineHeight: 17,
   },
   plotArea: {
     height: 116,

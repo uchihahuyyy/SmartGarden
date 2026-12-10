@@ -1,5 +1,5 @@
-import { GARDEN_LIMITS } from '../constants/mqttConfig';
-import { defaultThresholdPolicy } from './ThresholdPolicy';
+import { GARDEN_LIMITS } from '../constants/mqttConfig.js';
+import { defaultThresholdPolicy } from './ThresholdPolicy.js';
 
 // Số mẫu dữ liệu gần nhất giữ trên RAM cho biểu đồ theo dõi trực tiếp (LiveTrendCard)
 const MAX_HISTORY_POINTS = 16;
