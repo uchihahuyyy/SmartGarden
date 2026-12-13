@@ -1,37 +1,412 @@
-﻿Test Case ID,Nhóm chức năng (Feature),Topic / Module,Giao thức / Thao tác,Tên kịch bản kiểm thử (Test Case Title),Điều kiện tiên quyết (Preconditions),Các bước thực hiện (Test Steps),Dữ liệu đầu vào (Test Data),Kết quả mong đợi (Expected Result),Kết quả thực tế (Actual Result),Trạng thái,Độ ưu tiên,Loại kiểm thử,Ghi chú (Notes)
-TC-001,Lab 1 - Cảm biến ESP32,"SensorManager.h / smartgarden/{temperature,humidity,soil,water_level,light}",MQTTS :8883 (PUB QoS 0),Đọc đồng thời 5 cảm biến và gửi telemetry định kỳ mỗi 3 giây,Mạch Wokwi 9 linh kiện đang chạy; ESP32 kết nối WiFi Wokwi-GUEST và EMQX Cloud thành công.,"1. Khởi chạy mô phỏng Wokwi. | 2. Quan sát Serial Monitor và MQTTX / App trong 10 giây. | 3. Kéo thay đổi giá trị DHT22, Potentiometer, HC-SR04 và LDR.","Temp=28.0°C, Hum=65%, Soil=50%, Water=80%, Light=70%","ESP32 đọc đúng cả 5 cảm biến, quy đổi độ ẩm đất/mực nước/ánh sáng về 0–100% và publish đều đặn mỗi 3s lên đúng 5 topic.",Cả 5 topic nhận đủ gói tin mỗi 3s; giá trị khớp sai số ±1% với thanh trượt Wokwi.,PASS,P0,Positive,"Chu kỳ non-blocking dùng millis(), không dùng delay() dài."
-TC-002,Lab 1 - Hiển thị OLED,DisplayManager.h / OLED SSD1306 (I2C 0x3C),I2C (GPIO 21/22),Cập nhật màn hình OLED 128×64 thời gian thực theo chu kỳ 1 giây,"OLED SSD1306 nối đúng SDA=21, SCL=22; firmware đang chạy vòng lặp.",1. Khởi động ESP32. | 2. Quan sát màn hình OLED khi chưa kết nối và sau khi kết nối MQTT. | 3. Thay đổi trạng thái bơm/đèn/mái che và chế độ AUTO/MANUAL.,"Mode=AUTO, Pump=ON, Roof=CLOSED, Soil=22%","OLED hiển thị rõ tiêu đề Smart Garden, trạng thái WiFi/MQTT, 5 chỉ số cảm biến và trạng thái Bơm/Đèn/Mái che mà không nhấp nháy hay treo.",OLED làm mới mượt mỗi 1s; thông số khớp 100% với trạng thái thực tế.,PASS,P1,Positive,Giúp theo dõi tại chỗ ngay cả khi không mở điện thoại.
-TC-003,Lab 1 - Kết nối TLS & NTP,MqttManager.h / Config.h,MQTTS TLS :8883 + NTP,Đồng bộ thời gian NTP và bắt tay TLS bằng chứng chỉ ROOT_CA tới EMQX Cloud,ESP32 có WiFi; chứng chỉ DigiCert/ISRG ROOT_CA cấu hình trong Config.h.,1. Bật mô phỏng Wokwi. | 2. Theo dõi log Serial Monitor quá trình kết nối WiFi -> NTP -> TLS -> MQTT. | 3. Kiểm tra trạng thái Online trên EMQX Dashboard.,"Host=w1e6b610.ala.asia-southeast1.emqxsl.com:8883, User=esp32","Đồng bộ giờ NTP thành công, xác thực TLS hợp lệ, kết nối EMQX thành công và publish smartgarden/status = ONLINE (Retain).",Kết nối MQTTS :8883 thành công sau ~3–5s; Serial in 'MQTT connected' và publish ONLINE.,PASS,P0,Security,Không dùng setInsecure(); xác thực đúng chuỗi chứng chỉ ROOT_CA.
-TC-004,Lab 1 - Tự kết nối lại,MqttManager.h,WiFi / MQTTS Reconnect,Tự động kết nối lại WiFi (10s) và MQTT (5s) mà không treo điều khiển cục bộ,ESP32 đang chạy bình thường ở chế độ AUTO.,1. Ngắt kết nối tạm thời hoặc gây gián đoạn MQTT. | 2. Quan sát vòng lặp đọc cảm biến và điều khiển an toàn trên ESP32. | 3. Khôi phục mạng và chờ tự reconnect.,Mất kết nối Broker trong 15 giây,"ESP32 không treo, vẫn giữ khóa an toàn bơm/mái che tại chỗ, tự reconnect sau 5s và subscribe lại 4 topic lệnh + publish ONLINE.",Tự kết nối lại thành công sau 1 lần thử (5s) và đồng bộ lại 4 topic .../state (Retain).,PASS,P0,Resilience,Kiểm soát bằng bộ đếm millis() tách biệt WiFi và MQTT.
-TC-005,Lab 1 - Lọc lệnh rác,SmartGardenController.h / smartgarden/threshold/soil,SUB QoS 1,ESP32 bỏ qua payload không hợp lệ gửi trực tiếp xuống topic ngưỡng,ESP32 đã kết nối EMQX; ngưỡng hiện tại = 30%.,1. Dùng MQTTX (user mobile_app) publish chuỗi không hợp lệ vào smartgarden/threshold/soil. | 2. Kiểm tra Serial Monitor và ngưỡng đang áp dụng.,"Payload: 'abc', '-10', '150', ''","Hàm _isValidPositiveInt() từ chối toàn bộ payload sai; ESP32 giữ nguyên ngưỡng hợp lệ cũ (30%), không crash.",ESP32 ghi log từ chối payload không hợp lệ và giữ nguyên ngưỡng 30%.,PASS,P1,Negative,Bảo vệ lớp 2 ngay trên firmware ngoài bước validate trên App.
-TC-006,Lab 1 - Tự động bơm (AUTO),SmartGardenController.h / smartgarden/pump/state,AUTO Logic,Tự động bật máy bơm khi độ ẩm đất thấp hơn ngưỡng và bồn đủ nước,"Chế độ = AUTO, ngưỡng đất = 30%, mực nước = 70%, bơm đang OFF.",1. Kéo Potentiometer giảm độ ẩm đất xuống 22%. | 2. Quan sát Relay trên Wokwi và topic smartgarden/pump/state.,"Mode=AUTO, Soil=22% (<30%), Water=70% (>15%)","Relay máy bơm kích hoạt ON, LED/OLED cập nhật ON và ESP32 publish smartgarden/pump/state = ON (Retain).",Relay bật ON tức thì; App nhận trạng thái ĐANG BẬT và hiện Popup.,PASS,P0,Positive,Điều kiện bật: soil < soilThreshold && water > 15%.
-TC-007,Lab 1 - Hysteresis bơm (Vùng giữ),SmartGardenController.h,Hysteresis Band (+15%),"Giữ ổn định trạng thái bơm trong vùng đệm [ngưỡng, ngưỡng + 15%)","Chế độ = AUTO, ngưỡng = 30% (tắt ở 45%), bơm đang ON, nước = 70%.","1. Tăng dần độ ẩm đất từ 22% lên 30%, 38%, 44%. | 2. Quan sát Relay máy bơm.","Soil = 30% -> 38% -> 44% (nằm trong [30%, 45%))","Máy bơm vẫn duy trì ON ổn định, không bị bật/tắt liên tục quanh điểm 30%.","Relay giữ nguyên ON xuyên suốt khoảng 30%–44%, không dao động.",PASS,P0,Boundary,Chống cháy hỏng tiếp điểm Relay do nhiễu cảm biến.
-TC-008,Lab 1 - Hysteresis bơm (Ngưỡng tắt),SmartGardenController.h / smartgarden/pump/state,Hysteresis Upper Bound,Tự động tắt máy bơm khi độ ẩm đất đạt ngưỡng ngừng tưới,"Chế độ = AUTO, ngưỡng = 30%, bơm đang ON, nước = 70%.",1. Tăng độ ẩm đất chạm mốc 45% (và thử 50%). | 2. Quan sát Relay và bản tin MQTT.,"Soil = 45% (>= min(30 + 15, 100))","Relay tự ngắt OFF, ESP32 publish smartgarden/pump/state = OFF (Retain).",Bơm tự tắt chính xác tại mốc 45%; App đồng bộ ĐANG TẮT.,PASS,P0,Boundary,"Nếu cài ngưỡng 90%, ngưỡng tắt tự giới hạn tối đa 100%."
-TC-009,Lab 1 - Khóa an toàn bơm (AUTO),ActuatorManager.h / smartgarden/pump/state,Hardware Safety Lock,Cưỡng bức ngắt máy bơm ở chế độ AUTO khi mực nước bồn ≤ 15%,"Chế độ = AUTO, đất khô 20%, bơm đang ON.",1. Kéo cảm biến siêu âm HC-SR04 sao cho mực nước giảm xuống 15% (biên) rồi 10%. | 2. Quan sát Relay và Serial log.,"Water=15% và Water=10%, Soil=20%, Mode=AUTO",ActuatorManager cưỡng bức tắt Relay ngay lập tức dù đất vẫn khô; publish pump/state = OFF.,Relay ngắt ngay tại 15%; bảo vệ máy bơm không chạy khô.,PASS,P0,Safety,Quy tắc ưu tiên cao nhất đóng gói trong ActuatorManager::setPump().
-TC-010,Lab 1 - Khóa an toàn bơm (MANUAL),ActuatorManager.h / smartgarden/pump/set,Hardware Safety Lock,Chặn lệnh bật máy bơm thủ công từ MQTT khi mực nước bồn ≤ 15%,"Chế độ = MANUAL, mực nước = 12% (≤ 15%), bơm đang OFF.",1. Gửi lệnh MQTT smartgarden/pump/set = ON (bằng MQTTX hoặc script). | 2. Kiểm tra Relay trên ESP32 và bản tin phản hồi smartgarden/pump/state.,"Topic=smartgarden/pump/set, Payload=ON, Water=12%","ESP32 từ chối kích hoạt Relay, giữ nguyên OFF và publish lại smartgarden/pump/state = OFF (Retain).",Relay không bật; Broker nhận xác nhận pump/state = OFF.,PASS,P0,Safety / Negative,Bảo vệ cứng ở tầng firmware ngay cả khi có client lạ gửi lệnh trực tiếp.
-TC-011,Lab 1 - Mái che nắng (Đóng & giữ),SmartGardenController.h / smartgarden/roof/state,Servo Hysteresis (2°C),Tự động đóng mái che 90° khi nhiệt độ ≥ 32.0°C và giữ đóng ở vùng đệm,"Mái che đang OPEN (0°), nhiệt độ ban đầu 28°C.",1. Tăng DHT22 lên 32.0°C rồi 34.5°C. | 2. Hạ nhẹ nhiệt độ về 31.0°C. | 3. Quan sát góc Servo và topic roof/state.,Temp = 32.0°C -> 34.5°C -> 31.0°C,"Servo xoay góc 90° (CLOSED), publish roof/state = CLOSED (Retain); ở 31.0°C mái che vẫn giữ CLOSED.",Servo xoay đúng 90° tại 32.0°C và giữ ổn định tại 31.0°C.,PASS,P0,Positive / Boundary,Luôn hoạt động tự động bảo vệ cây ở cả AUTO và MANUAL.
-TC-012,Lab 1 - Mái che nắng (Mở lại),SmartGardenController.h / smartgarden/roof/state,Servo Hysteresis (2°C),Tự động mở mái che 0° khi nhiệt độ hạ xuống ≤ 30.0°C,"Mái che đang CLOSED (90°), nhiệt độ đang 31.0°C.",1. Hạ DHT22 xuống 30.0°C rồi 28.0°C. | 2. Quan sát góc Servo và topic roof/state.,Temp = 30.0°C -> 28.0°C,Servo xoay về 0° (OPEN) và publish smartgarden/roof/state = OPEN (Retain).,Servo mở về 0° đúng mốc 30.0°C; App hiển thị ĐANG MỞ.,PASS,P0,Boundary,Khoảng trễ 2°C (30°C–32°C) tránh Servo rung liên tục.
-TC-013,Lab 1 - Đèn quang hợp (AUTO),SmartGardenController.h / smartgarden/growlight/state,AUTO Hysteresis,"Tự bật đèn quang hợp khi ánh sáng < 30%, giữ ở 30–44%, tự tắt khi ≥ 45%","Chế độ = AUTO, ánh sáng ban đầu 70%, đèn đang OFF.",1. Giảm cảm biến LDR xuống 15% (< 30%). | 2. Tăng LDR lên 38% (trong vùng đệm). | 3. Tăng LDR lên 45% (ngưỡng tắt).,Light = 15% -> 38% -> 45%,Tại 15% LED sáng (ON); tại 38% vẫn giữ ON; tại 45% LED tự tắt (OFF) và đồng bộ growlight/state.,Đèn LED và topic growlight/state hoạt động chuẩn xác cả 3 mốc.,PASS,P0,Positive / Boundary,Tiết kiệm điện và duy trì quang hợp ổn định.
-TC-014,Lab 2 - Kết nối EMQX Cloud,w1e6b610.ala.asia-southeast1.emqxsl.com,MQTTS :8883 & WSS :8084/mqtt,Xác thực thành công 2 tài khoản tách biệt esp32 và mobile_app trên 2 giao thức,EMQX Cloud Serverless đang chạy; 2 tài khoản esp32 và mobile_app đã tạo.,1. Chạy node lab2-broker/verify-broker.mjs. | 2. Kết nối esp32 qua MQTTS :8883. | 3. Kết nối mobile_app qua WSS :8084/mqtt.,"esp32/esp32 (:8883), mobile_app/mobile_app (:8084/mqtt)",Cả 2 client nhận CONNACK Return Code = 0 (Connection Accepted) qua mã hóa TLS 1.3.,5/5 kịch bản verify-broker.mjs đạt PASS; TLS_AES_256_GCM_SHA384 hợp lệ.,PASS,P0,Positive,Lưu bằng chứng tại lab2-broker/test-results.log.
-TC-015,Lab 2 - Xác thực sai mật khẩu,EMQX Authentication,MQTTS / WSS Auth,Từ chối kết nối khi gửi sai mật khẩu hoặc tài khoản chưa khai báo,Broker bật Authentication (Built-in Database).,1. Kết nối tới Broker bằng user 'mobile_app' với password sai 'wrongpass'. | 2. Kiểm tra mã trả về CONNACK.,"User=mobile_app, Pass=wrongpass",Broker từ chối kết nối với mã lỗi CONNACK 0x04/0x05 (Bad Username/Password hoặc Not Authorized).,Kết nối bị từ chối ngay tại bước bắt tay MQTT.,PASS,P0,Security / Negative,Ngăn thiết bị/người lạ kết nối trái phép vào Broker.
-TC-016,Lab 2 - Whitelist ACL (App giả mạo),EMQX Authorization (28 Allow + Deny #),ACL Publish Deny,Chặn tài khoản mobile_app publish trái phép vào topic cảm biến hoặc trạng thái,Quy tắc Whitelist ACL đã cấu hình trên EMQX; quy tắc cuối 'All Users -> Deny #'.,1. Đăng nhập bằng tài khoản mobile_app. | 2. Thử publish vào smartgarden/temperature và smartgarden/pump/state. | 3. Kiểm tra subscriber có nhận được gói giả mạo không.,"User=mobile_app, PUB smartgarden/temperature = '99.9'",Broker chặn đứng gói tin theo luật Deny #; không client nào nhận được dữ liệu giả mạo.,Subscriber không nhận gói tin giả; verify-broker.mjs xác nhận ACL_BLOCK PASS.,PASS,P0,Security / Negative,App chỉ có quyền PUB 4 topic lệnh điều khiển.
-TC-017,Lab 2 - Whitelist ACL (ESP32 vượt quyền),EMQX Authorization (28 Allow + Deny #),ACL Publish / Subscribe Deny,Chặn tài khoản esp32 publish vào topic lệnh hoặc truy cập topic ngoài smartgarden/#,Quy tắc Whitelist ACL đã kích hoạt trên EMQX.,1. Đăng nhập bằng tài khoản esp32. | 2. Thử publish vào smartgarden/pump/set và topic lạ 'other/topic'. | 3. Kiểm tra kết quả phản hồi từ Broker.,"User=esp32, PUB smartgarden/pump/set = 'ON', PUB other/topic",Broker từ chối cả 2 hành động vượt quyền theo nguyên tắc Whitelist tối thiểu.,Cả 2 gói tin vượt quyền đều bị chặn hoàn toàn.,PASS,P0,Security / Negative,Tách biệt tuyệt đối quyền thiết bị và quyền ứng dụng.
-TC-018,Lab 2 - Trạng thái Retain,"smartgarden/{pump,growlight,roof,mode}/state",MQTT Retain Flag,Đồng bộ ngay trạng thái thiết bị cuối cùng cho App mới kết nối nhờ cờ Retain,"ESP32 đã publish pump/state=ON, roof/state=CLOSED với retain=true.",1. Đóng hẳn App (hoặc tạo client WSS mới). | 2. Mở lại App và kết nối EMQX Cloud. | 3. Quan sát trạng thái thiết bị ngay sau khi subscribe.,4 topic .../state đã lưu Retain trên Broker,"Ngay khi subscribe thành công, Broker gửi tức thì 4 bản tin Retain; App hiển thị đúng trạng thái thực tế không cần chờ chu kỳ mới.",App nhận đủ 4 bản tin gắn nhãn RETAIN trong < 300ms sau khi kết nối.,PASS,P0,Positive,Tránh lỗi lệch giao diện khi tắt/mở lại điện thoại.
-TC-019,Lab 2 - Last Will & Testament (LWT),smartgarden/status,"LWT (QoS 1, Retain)",Phát hiện ESP32 rớt mạng/mất nguồn đột ngột và tự phát OFFLINE,"ESP32 kết nối với LWT topic='smartgarden/status', payload='OFFLINE', willQos=1, willRetain=true.",1. Xác nhận App đang hiện 'ESP32 Trực tuyến (ONLINE)'. | 2. Ngắt nguồn/đóng socket ESP32 đột ngột (không gửi DISCONNECT). | 3. Chờ hết KeepAlive và quan sát App.,Đóng đột ngột kết nối TCP của client esp32,EMQX Broker tự động publish smartgarden/status = OFFLINE (Retain); App tự đổi nhãn sang 'ESP32 Ngoại tuyến'.,Broker phát OFFLINE chính xác; App cập nhật 'ESP32 Ngoại tuyến' trên cả tab Vườn cây và Hệ thống.,PASS,P0,Resilience,Đã kiểm thử tự động trong verify-broker.mjs kịch bản #4.
-TC-020,Lab 2 - Độ tin cậy lệnh QoS 1,"smartgarden/{pump,growlight,mode}/set & threshold/soil",PUB QoS 1 (PUBACK),Đảm bảo gói lệnh điều khiển từ App đến ESP32 có xác nhận PUBACK (At Least Once),App và ESP32 cùng kết nối EMQX Cloud.,"1. Từ App gửi lần lượt lệnh đổi chế độ, bật bơm, bật đèn và cài ngưỡng 35%. | 2. Kiểm tra tab Hệ thống (Nhật ký MQTT) và log ESP32.","PUB mode/set=MANUAL, pump/set=ON, growlight/set=ON, threshold/soil=35","Mọi lệnh được publish với qos=1, Broker xác nhận PUBACK, ESP32 nhận đủ 100% không sót gói và nhật ký gắn nhãn 'QoS 1'.","Tất cả 4 lệnh gửi thành công, hiển thị badge 'PUB | QoS 1' trong Nhật ký MQTT.",PASS,P0,Positive,"Cân bằng hiệu năng: cảm biến dùng QoS 0, lệnh dùng QoS 1."
-TC-021,Lab 3 - Màn hình Vườn cây,HomeScreen.js / MqttClientService.js,WSS Connect & Subscribe,Tự động kết nối Broker khi mở App và cập nhật 5 thẻ cảm biến thời gian thực,Mở ứng dụng Smart Garden; EMQX Cloud và ESP32 đang hoạt động.,1. Mở App. | 2. Quan sát 2 nhãn trạng thái trên thẻ Hero. | 3. Kiểm tra 5 thẻ SensorCard khi ESP32 gửi dữ liệu mới.,Telemetry thực tế 5 cảm biến qua WSS :8084/mqtt,"App tự kết nối, hiện 'Đã kết nối' + 'ESP32 Trực tuyến', cả 5 thẻ hiển thị đúng số liệu, thanh đo và vạch ngưỡng.",Tải giao diện < 1s; số liệu và thời gian 'Cập nhật HH:MM:SS' nhảy mượt theo từng gói tin.,PASS,P0,Positive,Giao tiếp MQTT tách hoàn toàn vào MqttClientService (Singleton).
-TC-022,Lab 3 - Tóm tắt sức khỏe vườn,GardenState.js (getGardenSummary),UI State Logic,Hiển thị thông điệp đánh giá tổng quan khu vườn theo đúng thứ tự ưu tiên,App đã nhận dữ liệu cảm biến.,1. Kiểm tra thông điệp khi môi trường lý tưởng. | 2. Đưa mực nước ≤ 15%. | 3. Đưa nhiệt độ ≥ 32°C (khi đủ nước). | 4. Bật máy bơm tưới.,Lý tưởng -> Nước 12% -> Nhiệt 34.5°C -> Bơm ON,Dải tóm tắt trên Hero đổi đúng màu (xanh/đỏ/vàng/xanh dương) và câu cảnh báo ưu tiên: Cạn nước > Nắng nóng > Đang tưới > Ổn định.,Hiển thị chính xác 100% các mức độ ưu tiên; không trùng lặp hay cắt chữ.,PASS,P1,Positive,Giúp người dùng nắm tình trạng vườn ngay trong 1 giây.
-TC-023,Lab 3 - Biểu đồ trực tiếp,LiveTrendCard.js / GardenState.js,Rolling 16-Sample History,Lưu tối đa 16 mẫu gần nhất trên RAM và chuyển đổi biểu đồ giữa 5 cảm biến,App đang nhận dữ liệu liên tục từ ESP32 hoặc Mô phỏng.,"1. Đẩy liên tiếp 20 mẫu cảm biến. | 2. Kiểm tra nhãn số mẫu và các cột biểu đồ. | 3. Bấm chuyển tab giữa Độ ẩm đất, Nhiệt độ, Mực nước, Ánh sáng, Độ ẩm KK.",20 mẫu độ ẩm đất liên tiếp,"Mảng lịch sử giữ đúng 16 mẫu mới nhất (loại 4 mẫu cũ), tính đúng Thấp nhất / Hiện tại / Cao nhất và vẽ đúng đường đứt nét vạch ngưỡng.",Unit test pushHistory() và kiểm tra trực quan trên App đều PASS 100%.,PASS,P1,Positive,Hiển thị xu hướng trực quan không cần Database/Backend.
-TC-024,Lab 3 - Single Source of Truth,MqttClientService.js / HomeScreen.js,State Sync,Giao diện thiết bị chỉ thay đổi khi nhận phản hồi xác nhận từ .../state,App đã kết nối Broker; ở chế độ MANUAL.,1. Bấm BẬT máy bơm trên App. | 2. Quan sát luồng log trong tab Hệ thống: PUB pump/set -> SUB pump/state. | 3. Kiểm tra trường hợp ESP32 không phản hồi.,Nhấn nút BẬT Máy bơm,"Nút bấm chỉ gọi publishCommand(), không tự đổi trạng thái ảo; giao diện chỉ chuyển ĐANG BẬT khi nhận bản tin smartgarden/pump/state = ON.",Trạng thái trên App luôn khớp tuyệt đối với phần cứng ESP32.,PASS,P0,Positive,Ngăn tình trạng giao diện báo BẬT nhưng thiết bị thật vẫn TẮT.
-TC-025,Lab 3 - Chuyển chế độ AUTO/MANUAL,HomeScreen.js / smartgarden/mode/set,PUB QoS 1,Chuyển đổi mượt giữa Tự động và Thủ công và tự động khóa/mở nút thiết bị,App đã kết nối EMQX; mực nước > 15%.,"1. Ở chế độ Tự động, kiểm tra nút Máy bơm & Đèn quang hợp. | 2. Bấm chuyển sang 'Thủ công'. | 3. Bấm chuyển lại 'Tự động'.",Mode: AUTO -> MANUAL -> AUTO,Ở AUTO: khóa nút gạt kèm lý do giải thích rõ ràng; ở MANUAL: mở khóa nút gạt BẬT/TẮT cho Máy bơm và Đèn.,Chuyển chế độ tức thì; lý do khóa hiển thị rõ 'Đang ở chế độ Tự động...'.,PASS,P0,Positive,Gửi lệnh tới smartgarden/mode/set (QoS 1).
-TC-026,Lab 3 - Điều khiển Thủ công Bơm & Đèn,HomeScreen.js / DeviceControlCard.js,PUB QoS 1 + Popup,Bật/tắt Máy bơm và Đèn quang hợp ở chế độ Thủ công đồng bộ 2 chiều,"Chế độ = MANUAL, mực nước = 75% (> 15%), đã kết nối EMQX.",1. Bấm nút BẬT trên thẻ Máy bơm tưới cây. | 2. Bấm nút BẬT trên thẻ Đèn quang hợp. | 3. Bấm TẮT từng thiết bị và quan sát Popup.,"pump/set=ON/OFF, growlight/set=ON/OFF","App gửi lệnh QoS 1, ESP32 bật/tắt Relay và LED, trả về .../state; thẻ chuyển ĐANG BẬT/ĐANG TẮT kèm Popup thông báo.",Đồng bộ 2 chiều dưới 500ms; đã quay trực tiếp ở Bước 5 video demo.,PASS,P0,Positive,Popup tự đóng sau 4.5s hoặc khi bấm 'Đã hiểu'.
-TC-027,Lab 3 - Khóa an toàn & Cảnh báo cạn nước,WaterAlertBanner.js / GardenState.js,UI Safety Lock,"Hiển thị cảnh báo đỏ, Popup nguy hiểm và khóa nút Bơm khi mực nước ≤ 15%",App đang kết nối; mực nước đột ngột tụt xuống 12%.,1. Nhận gói tin smartgarden/water_level = 12. | 2. Quan sát Popup và banner đỏ. | 3. Chuyển sang chế độ Thủ công và kiểm tra nút Máy bơm.,"Water = 12% (≤ 15%), chuyển Mode = MANUAL","Hiện Popup đỏ 'Cảnh báo cạn nước: Đã KHÓA máy bơm!', hiện WaterAlertBanner, nút Máy bơm vẫn bị khóa ở Thủ công (Đèn quang hợp vẫn bật được bình thường).",Khóa nút bơm chính xác ở cả AUTO và MANUAL; tự mở khóa khi nước hồi lên 75%.,PASS,P0,Safety,Bảo vệ đồng bộ cả tầng giao diện (App) và tầng phần cứng (ESP32).
-TC-028,Lab 3 - Thẻ Mái che nắng tự động,DeviceControlCard.js / HomeScreen.js,Read-only Auto Card,Hiển thị đúng trạng thái mái che tự động không cho can thiệp sai đặc tả,App đang hiển thị màn hình chính.,1. Kiểm tra thẻ 'Mái che nắng tự động' ở cả chế độ AUTO và MANUAL. | 2. Tăng nhiệt độ lên 34.5°C rồi hạ về 28.4°C.,Temp = 34.5°C -> 28.4°C,"Thẻ luôn hiển thị nhãn 'TỰ ĐỘNG' (không có nút gạt tay), trạng thái tự chuyển ĐANG ĐÓNG (90°) ↔ ĐANG MỞ (0°) kèm Popup.",Hiển thị chuẩn xác 100% theo đặc tả SPEC.md.,PASS,P1,Positive,Khớp kiến trúc mái che tự động hoàn toàn theo nhiệt độ.
-TC-029,Lab 3 - Cài đặt ngưỡng hợp lệ,SettingsScreen.js / ThresholdPolicy.js,Validation + PUB QoS 1,"Nhập ngưỡng hợp lệ (0, 35, 100) hoặc dùng nút ±5% / mức gợi ý nhanh và gửi ESP32",Đang ở tab Ngưỡng; App đã kết nối EMQX Cloud.,"1. Thử nhập biên 0, 35, 100 hoặc bấm mức gợi ý nhanh / nút − +. | 2. Quan sát thanh 3 vùng hoạt động. | 3. Nhập 35 và bấm 'Lưu & Gửi xuống ESP32'.","Input = '0', '35', '100'",Validation hợp lệ; thanh 3 vùng cập nhật (<35% | 35–50% | ≥50%); gửi PUB QoS 1 tới smartgarden/threshold/soil và hiện hộp thông báo xanh thành công.,Gửi lệnh thành công; ESP32 nhận ngưỡng 35% và áp dụng ngay.,PASS,P0,Positive / Boundary,Nút − / + tự giới hạn an toàn trong khoảng 0..100%.
-TC-030,Lab 3 - Validation chuỗi rỗng,ThresholdPolicy.js / SettingsScreen.js,Input Validation,Chặn gửi lệnh khi ô ngưỡng để trống hoặc chỉ chứa khoảng trắng,Đang ở tab Ngưỡng.,1. Xóa trống ô nhập ngưỡng (hoặc gõ '   '). | 2. Kiểm tra thông báo lỗi và trạng thái nút Lưu.,Input = '' và '   ',"Hiện thông báo lỗi đỏ 'Vui lòng nhập ngưỡng độ ẩm đất (không được để trống)', vô hiệu hóa nút Lưu, không gửi bản tin MQTT.",Chặn hoàn toàn trước khi publish; unit test validate('') PASS.,PASS,P0,Negative,Kiểm tra tức thì khi gõ và kiểm tra lại lần 2 trong MqttClientService.
-TC-031,Lab 3 - Validation số âm / chữ / thập phân,ThresholdPolicy.js / SettingsScreen.js,Input Validation (Regex),"Chặn gửi lệnh khi nhập số âm, số thập phân hoặc ký tự chữ cái",Đang ở tab Ngưỡng.,"1. Nhập lần lượt '-5', '30.5', 'abc'. | 2. Quan sát viền ô nhập, thông báo lỗi đỏ và nút Lưu.","Input = '-5', '30.5', 'abc'","Regex /^\d+$/ từ chối tất cả 3 trường hợp, báo lỗi 'Chỉ chấp nhận số nguyên dương từ 0 đến 100...', khóa nút Lưu.",Cả 3 đầu vào đều bị chặn chuẩn xác; đã trình diễn trực tiếp nhập '-5' ở Bước 6 video demo.,PASS,P0,Negative,Tránh gửi chuỗi hỏng xuống firmware ESP32.
-TC-032,Lab 3 - Validation vượt biên (> 100),ThresholdPolicy.js / SettingsScreen.js,Boundary Validation,Chặn gửi lệnh khi nhập số nguyên vượt quá 100%,Đang ở tab Ngưỡng.,1. Nhập '101' và '150' vào ô ngưỡng. | 2. Kiểm tra thông báo lỗi và nút Lưu.,"Input = '101', '150'","Hiển thị lỗi 'Ngưỡng độ ẩm đất phải nằm trong khoảng 0–100%' và khóa nút Lưu, không publish MQTT.",Chặn chính xác ngay tại mốc 101; unit test validate('101') PASS.,PASS,P0,Boundary / Negative,Bảo đảm phạm vi phần trăm hợp lệ 0–100%.
-TC-033,Lab 3 - Mất kết nối & Khóa điều khiển,ConnectionScreen.js / HomeScreen.js,Disconnect Handling,Khóa toàn bộ điều khiển và cài đặt khi ứng dụng mất kết nối MQTT Broker,App đang kết nối EMQX Cloud (không bật chế độ Mô phỏng).,"1. Mở tab Hệ thống, bấm nút 'Ngắt kết nối'. | 2. Quay sang tab Vườn cây và tab Ngưỡng. | 3. Thử bấm chuyển chế độ, nút thiết bị và nút Lưu ngưỡng.",Thao tác Ngắt kết nối chủ động,"Banner chuyển đỏ 'Mất kết nối MQTT Broker — Đã khóa điều khiển'; toàn bộ nút chuyển chế độ, Bơm, Đèn và Lưu ngưỡng bị vô hiệu hóa.",Toàn bộ điều khiển khóa hoàn toàn; hiện nút 'Thử lại' để kết nối lại nhanh.,PASS,P0,Resilience,Tránh gửi lệnh mù khi không có kết nối Broker.
-TC-034,Lab 3 - Tự động kết nối lại (Reconnect),MqttClientService.js / ConnectionScreen.js,Auto Reconnect (5s),Tự động kết nối lại EMQX Cloud mỗi 5 giây khi rớt mạng và khôi phục subscribe,Công tắc 'Tự động kết nối lại' đang BẬT; mạng bị gián đoạn rồi có lại.,"1. Gây mất mạng tạm thời (hoặc bấm 'Kết nối lại'). | 2. Quan sát bộ đếm 'Số lần kết nối lại' và Nhật ký hệ thống. | 3. Khi kết nối lại thành công, kiểm tra việc nhận dữ liệu.","reconnectDelayMs = 5000ms, keepAliveInterval = 60s","Trạng thái chuyển 'Đang tự động kết nối lại...', tăng bộ đếm thử lại mỗi 5s; khi có mạng tự kết nối, đăng ký lại 10 topic và mở khóa điều khiển.","Tự động kết nối lại mượt mà, đồng bộ lại toàn bộ 10 topic và trạng thái Retain.",PASS,P0,Resilience,Hỗ trợ cả tự động reconnect lẫn nút 'Kết nối lại' chủ động.
-TC-035,"Lab 3 - Nhật ký MQTT, Bộ lọc & Tạm dừng",ConnectionScreen.js,MQTT Diagnostics UI,"Lọc nhật ký bản tin theo 5 nhóm, đóng băng danh sách khi Tạm dừng và xóa nhật ký","App đã truyền/nhận ít nhất 10 bản tin MQTT (SUB, PUB, RETAIN, SYS).","1. Mở tab Hệ thống và cuộn xuống Nhật ký bản tin MQTT. | 2. Bấm lần lượt các bộ lọc: Tất cả, Lệnh gửi, Trạng thái, Cảm biến, Hệ thống. | 3. Bấm 'Tạm dừng', chờ gói tin mới, rồi bấm 'Tiếp tục' và 'Xóa'.",5 bộ lọc + Tạm dừng / Tiếp tục / Xóa,Mỗi bộ lọc hiển thị đúng số lượng và đúng loại bản tin; khi Tạm dừng danh sách giữ nguyên để đọc (nền vẫn nhận ngầm); bấm Xóa làm sạch danh sách.,"Cả 5 bộ lọc, chế độ Tạm dừng và Xóa hoạt động chính xác (đã kiểm chứng ở Bước 7 video demo).",PASS,P1,Positive,Lưu tối đa 80 bản tin gần nhất tránh đầy RAM.
-TC-036,Lab 3 - Chế độ Mô phỏng & Khôi phục Snapshot,DemoSimulator.js / MqttClientService.js,Demo Mode + Snapshot Restore,Chạy 5 kịch bản mô phỏng cục bộ đúng luật ESP32 và khôi phục dữ liệu thật khi thoát,App đang kết nối và đã nhận dữ liệu thật từ ESP32.,"1. Bấm nút 'Mô phỏng' trên thẻ Hero. | 2. Chọn lần lượt kịch bản 'Đất khô 20%', 'Nắng gắt 35°C', 'Cạn nước 10%', 'Trời tối 15%'. | 3. Bấm 'Đang mô phỏng' để tắt chế độ mô phỏng.",5 kịch bản cài sẵn (DEMO_SCENARIOS),Các kịch bản kích hoạt đúng bơm/mái che/khóa nước/đèn quang hợp kèm Popup; khi tắt Mô phỏng lập tức khôi phục dữ liệu thật mới nhất từ liveSnapshot.,"Hoạt động chính xác 100%, không lẫn dữ liệu mô phỏng vào dữ liệu ESP32 thật.",PASS,P1,Positive,Giải pháp dự phòng trình diễn tin cậy khi không thao tác Wokwi.
+﻿Test Case ID,Tên Test Case,Module,Mức độ ưu tiên,Điều kiện tiên quyết,Bước thực hiện (Step by Step),Dữ liệu đầu vào,Kết quả mong đợi,Kết quả thực tế,Trạng thái,Ghi chú
+TC_ESP_001,Đọc đủ 5 cảm biến và gửi dữ liệu MQTT định kỳ mỗi 2 giây,ESP32 - Cảm biến & Kết nối,High,"1. Mở dự án Wokwi tại https://wokwi.com/projects/482624219253073921
+2. Mạch gồm đủ 9 linh kiện, ESP32 đã kết nối WiFi Wokwi-GUEST và EMQX Cloud","1. Nhấn nút Start Simulation trên Wokwi
+2. Chờ ESP32 in dòng '[MQTT] EMQX MQTT CONNECTED!' trên Serial Monitor
+3. Chỉnh cảm biến DHT22 (28°C, 65%), biến trở đất (50%), HC-SR04 (80%), LDR (70%)
+4. Quan sát Serial Monitor và MQTTX trong 6 giây","Nhiệt độ: 28.0°C
+Độ ẩm KK: 65%
+Độ ẩm đất: 50%
+Mực nước: 80%
+Ánh sáng: 70%","- ESP32 đọc đúng 5 giá trị cảm biến
+- Quy đổi độ ẩm đất, mực nước, ánh sáng về miền 0–100%
+- Publish đều đặn mỗi 2 giây lên đúng 5 topic: temperature, humidity, soil, water_level, light (QoS 0)","ESP32 gửi đủ 5 topic mỗi 2 giây, giá trị trên Serial Monitor và App khớp thanh trượt Wokwi (sai số ±1%)",Pass,"Positive case - Happy path
+Môi trường: Wokwi ESP32 + EMQX TLS :8883 (Liên quan: BUG_010 - Verified)"
+TC_ESP_002,Hiển thị 5 chỉ số cảm biến và trạng thái thiết bị trên màn hình OLED 128×64,ESP32 - Cảm biến & Kết nối,Low,"1. Mạch Wokwi đang chạy mô phỏng
+2. OLED SSD1306 nối đúng chân I2C (SDA=GPIO 21, SCL=GPIO 22, địa chỉ 0x3C)","1. Khởi chạy mô phỏng trên Wokwi
+2. Quan sát màn hình OLED trong lúc ESP32 đang kết nối mạng
+3. Chờ kết nối MQTT thành công và thay đổi độ ẩm đất xuống 20%","Chế độ: AUTO
+Độ ẩm đất: 20%
+Mực nước: 72%","- Màn hình OLED hiển thị rõ trạng thái WiFi, MQTT và chế độ AUTO
+- Cập nhật 5 thông số môi trường và trạng thái Bơm/Đèn/Mái che mỗi 0.5 giây
+- Không bị nhấp nháy hoặc treo màn hình","Màn hình OLED làm mới mượt mỗi 0.5 giây, hiển thị đủ 5 thông số và trạng thái P:ON đúng với Relay",Pass,Positive case - Hiển thị tại chỗ OLED
+TC_ESP_003,Đồng bộ thời gian NTP và kết nối mã hóa TLS (:8883) tới EMQX Cloud,ESP32 - Cảm biến & Kết nối,High,"1. File Config.h cấu hình đúng host w1e6b610.ala.asia-southeast1.emqxsl.com, cổng 8883, chứng chỉ DigiCert ROOT_CA
+2. Tài khoản MQTT 'esp32' đã kích hoạt trên EMQX Cloud","1. Nhấn Start Simulation trên Wokwi
+2. Mở cửa sổ Serial Monitor
+3. Theo dõi trình tự kết nối WiFi -> NTP -> TLS -> MQTT
+4. Kiểm tra danh sách Clients trên EMQX Cloud Dashboard","Host: w1e6b610.ala.asia-southeast1.emqxsl.com
+Port: 8883 (TLS)
+User: esp32 / esp32","- Serial in '[NTP] Time synchronized.'
+- Xác thực chứng chỉ TLS thành công (không dùng setInsecure)
+- Kết nối EMQX thành công và publish smartgarden/status = ONLINE (Retain)
+- Đăng ký đủ 4 topic lệnh ở QoS 1","Kết nối MQTTS :8883 thành công sau ~4 giây, Serial xác nhận đồng bộ NTP, phát ONLINE [RETAIN] và SUB 4 topic QoS 1",Pass,"Positive case - Bảo mật kết nối TLS
+Liên quan: BUG_006 (đã Verified)"
+TC_ESP_004,Tự động kết nối lại MQTT mỗi 5 giây khi mất mạng mà không treo vòng lặp điều khiển,ESP32 - Cảm biến & Kết nối,High,"1. ESP32 đang chạy bình thường ở chế độ AUTO và đã kết nối EMQX
+2. Firmware sử dụng bộ đếm millis() non-blocking trong MqttManager.h","1. Gián đoạn kết nối Broker tạm thời (hoặc reset mô phỏng khi mạng chậm)
+2. Kéo HC-SR04 giảm mực nước xuống 10% trong lúc đang mất kết nối MQTT
+3. Khôi phục kết nối mạng và chờ 5 giây","Thời gian mất kết nối Broker: 10 giây
+Mực nước trong lúc mất mạng: 10%","- ESP32 không bị treo vòng lặp
+- Vẫn tự ngắt Relay bơm ngay lập tức khi nước ≤ 15% dù mất MQTT
+- Tự thử kết nối lại sau 5 giây, đăng ký lại 4 topic lệnh và publish ONLINE","ESP32 giữ nguyên khóa an toàn tại chỗ, tự kết nối lại thành công sau 1 chu kỳ 5 giây và đồng bộ lại 4 topic state",Pass,Negative case - Mất kết nối mạng (Resilience)
+TC_ESP_005,ESP32 từ chối payload chứa chữ cái gửi trực tiếp vào topic ngưỡng độ ẩm đất,ESP32 - Cảm biến & Kết nối,Medium,"1. ESP32 đang kết nối EMQX với ngưỡng hiện tại = 30%
+2. Mở công cụ MQTTX đăng nhập bằng tài khoản mobile_app","1. Trong MQTTX, chọn topic smartgarden/threshold/soil
+2. Nhập payload dạng chữ cái: 'abc'
+3. Chọn QoS 1 và nhấn Publish
+4. Quan sát Serial Monitor của ESP32","Topic: smartgarden/threshold/soil
+Payload: abc
+QoS: 1","- Hàm kiểm tra trên SmartGardenController từ chối payload không hợp lệ
+- ESP32 giữ nguyên ngưỡng cũ là 30%
+- Không khởi động lại hay crash firmware","Serial Monitor ghi nhận bỏ qua payload 'abc' không hợp lệ, ngưỡng tưới giữ nguyên 30%",Pass,Negative case - Lọc lệnh rác chữ cái tại Firmware
+TC_ESP_006,ESP32 từ chối payload số âm gửi trực tiếp vào topic ngưỡng độ ẩm đất,ESP32 - Cảm biến & Kết nối,Medium,"1. ESP32 đang kết nối EMQX với ngưỡng hiện tại = 30%
+2. Mở công cụ MQTTX đăng nhập bằng tài khoản mobile_app","1. Trong MQTTX, chọn topic smartgarden/threshold/soil
+2. Nhập payload số âm: '-10'
+3. Chọn QoS 1 và nhấn Publish
+4. Quan sát Serial Monitor của ESP32","Topic: smartgarden/threshold/soil
+Payload: -10
+QoS: 1","- ESP32 từ chối giá trị âm ngoài miền 0–100
+- Giữ nguyên ngưỡng cũ là 30%
+- Không làm sai lệch logic điều khiển máy bơm","ESP32 từ chối payload '-10', ngưỡng giữ nguyên 30% và hệ thống vận hành ổn định",Pass,Negative case - Lọc lệnh rác số âm tại Firmware
+TC_AUTO_001,Tự động bật máy bơm ở chế độ AUTO khi độ ẩm đất thấp hơn ngưỡng và bồn đủ nước,ESP32 - Tự động & Khóa bơm,High,"1. Mạch Wokwi đang chạy ở chế độ AUTO
+2. Ngưỡng độ ẩm đất = 30%, mực nước bồn = 70%, bơm đang TẮT (OFF)","1. Xoay biến trở độ ẩm đất (Potentiometer) trên Wokwi xuống 22%
+2. Quan sát đèn báo trên Relay Module
+3. Kiểm tra Serial Monitor và trạng thái máy bơm trên App","Chế độ: AUTO
+Ngưỡng đất: 30%
+Độ ẩm đất: 22%
+Mực nước: 70%","- Relay máy bơm kích hoạt chuyển sang ON
+- Màn hình OLED hiển thị P:ON
+- ESP32 publish smartgarden/pump/state = ON (Retain)
+- App cập nhật thẻ Máy bơm sang ĐANG BẬT","Relay bật ON ngay khi đất xuống 22%, ESP32 gửi pump/state=ON [RETAIN] và App đồng bộ tức thì",Pass,Positive case - Tự động bật bơm AUTO
+TC_AUTO_002,"Giữ máy bơm tiếp tục chạy ổn định trong vùng đệm trễ [30%, 44%] (Hysteresis)",ESP32 - Tự động & Khóa bơm,High,"1. Chế độ = AUTO, ngưỡng bật = 30% (ngưỡng tắt = 45%)
+2. Máy bơm hiện đang ON, mực nước = 70%","1. Xoay biến trở tăng dần độ ẩm đất từ 22% lên 30%
+2. Tiếp tục tăng lên 38% rồi 44%
+3. Quan sát đèn Relay sau mỗi lần điều chỉnh","Độ ẩm đất: 30% -> 38% -> 44%
+Mực nước: 70%","- Máy bơm vẫn giữ nguyên trạng thái ON xuyên suốt khoảng 30% đến 44%
+- Không xảy ra hiện tượng bật/tắt liên tục quanh điểm ngưỡng 30%","Relay duy trì ON ổn định tại cả 3 mốc 30%, 38% và 44%, không dao động đóng/ngắt",Pass,"Boundary case - Vùng đệm trễ Hysteresis (+15%)
+Liên quan: BUG_005 (đã Verified)"
+TC_AUTO_003,Tự động tắt máy bơm khi độ ẩm đất tăng chạm mốc ngưỡng tắt 45%,ESP32 - Tự động & Khóa bơm,High,"1. Chế độ = AUTO, ngưỡng bật = 30% (ngưỡng tắt = 30 + 15 = 45%)
+2. Máy bơm hiện đang ON, mực nước = 70%","1. Xoay biến trở độ ẩm đất tăng từ 44% chạm đúng mốc 45%
+2. Quan sát đèn Relay và màn hình OLED
+3. Kiểm tra bản tin trên topic smartgarden/pump/state","Độ ẩm đất: 45%
+Mực nước: 70%","- Relay tự động ngắt về OFF
+- Màn hình OLED cập nhật P:OFF
+- ESP32 publish smartgarden/pump/state = OFF (Retain)","Máy bơm tự tắt chính xác khi độ ẩm đất đạt 45%, App chuyển sang ĐANG TẮT",Pass,Boundary case - Ngưỡng tắt máy bơm Hysteresis
+TC_AUTO_004,Cưỡng bức ngắt máy bơm ở chế độ AUTO ngay tại mốc biên mực nước = 15%,ESP32 - Tự động & Khóa bơm,High,"1. Chế độ = AUTO, độ ẩm đất = 20% (rất khô)
+2. Máy bơm đang chạy ON, mực nước ban đầu = 50%","1. Bấm vào cảm biến siêu âm HC-SR04 trên Wokwi
+2. Kéo khoảng cách sao cho mực nước quy đổi giảm xuống đúng mốc 15%
+3. Quan sát Relay và Serial Monitor","Chế độ: AUTO
+Độ ẩm đất: 20%
+Mực nước: 15% (giá trị biên)","- ActuatorManager kích hoạt khóa cứng bảo vệ bơm
+- Relay ngắt về OFF ngay lập tức dù độ ẩm đất vẫn 20%
+- ESP32 publish smartgarden/pump/state = OFF (Retain)","Relay ngắt tức thì tại mốc mực nước 15%, phát pump/state=OFF và OLED hiện cảnh báo cạn nước",Pass,Safety & Boundary case - Bảo vệ bơm chống chạy khô (AUTO)
+TC_AUTO_005,Chặn lệnh bật máy bơm thủ công từ MQTT khi mực nước bồn ≤ 15%,ESP32 - Tự động & Khóa bơm,High,"1. ESP32 đang ở chế độ MANUAL, bơm đang OFF
+2. Cảm biến HC-SR04 đang đo mực nước = 12% (≤ 15%)
+3. Mở MQTTX bằng tài khoản mobile_app","1. Trong MQTTX, gửi lệnh publish vào topic smartgarden/pump/set với payload 'ON' (QoS 1)
+2. Quan sát Relay trên Wokwi
+3. Kiểm tra bản tin phản hồi trên topic smartgarden/pump/state","Chế độ: MANUAL
+Mực nước: 12%
+Topic: smartgarden/pump/set
+Payload: ON","- ActuatorManager từ chối kích hoạt Relay (vẫn giữ OFF)
+- ESP32 publish lại smartgarden/pump/state = OFF (Retain) để đồng bộ trạng thái thật","Relay không bật, Serial in cảnh báo khóa an toàn và Broker nhận xác nhận pump/state=OFF",Pass,"Safety & Negative case - Chống bật bơm trái quy tắc ở MANUAL
+Liên quan: BUG_004 (đã Verified)"
+TC_AUTO_006,Tự động đóng mái che góc 90° khi nhiệt độ tăng chạm mốc biên 32.0°C,ESP32 - Tự động & Khóa bơm,High,"1. Mạch Wokwi đang chạy (cả AUTO hoặc MANUAL)
+2. Mái che Servo đang ở vị trí OPEN (0°), nhiệt độ ban đầu = 28.0°C","1. Bấm vào cảm biến DHT22 trên Wokwi
+2. Kéo thanh nhiệt độ lên đúng mốc 32.0°C
+3. Quan sát góc xoay cánh tay Servo và topic smartgarden/roof/state",Nhiệt độ DHT22: 32.0°C,"- Động cơ Servo xoay sang góc 90° (CLOSED)
+- ESP32 publish smartgarden/roof/state = CLOSED (Retain)
+- App cập nhật trạng thái Mái che sang ĐANG ĐÓNG","Servo xoay chính xác 90° tại 32.0°C, gửi roof/state=CLOSED [RETAIN] và Telegram Bot báo mái che đóng",Pass,Boundary case - Ngưỡng đóng mái che nắng 32.0°C
+TC_AUTO_007,Giữ nguyên trạng thái mái che đóng khi nhiệt độ nằm trong vùng đệm 31.0°C,ESP32 - Tự động & Khóa bơm,Medium,"1. Mái che hiện đang CLOSED (90°)
+2. Nhiệt độ hiện tại = 34.0°C","1. Bấm vào cảm biến DHT22 trên Wokwi
+2. Hạ nhiệt độ từ 34.0°C xuống 31.0°C (nằm giữa 30.0°C và 32.0°C)
+3. Quan sát góc Servo trong 5 giây",Nhiệt độ DHT22: 34.0°C -> 31.0°C,"- Servo vẫn giữ nguyên góc 90° (CLOSED)
+- Không tự mở sớm và không rung giật cánh tay Servo","Servo giữ nguyên góc 90° ổn định tại 31.0°C, không phát sinh lệnh đóng/mở thừa",Pass,Boundary case - Vùng đệm trễ 2°C của mái che
+TC_AUTO_008,Tự động mở mái che về góc 0° khi nhiệt độ giảm chạm mốc biên 30.0°C,ESP32 - Tự động & Khóa bơm,High,"1. Mái che hiện đang CLOSED (90°)
+2. Nhiệt độ hiện tại = 31.0°C","1. Bấm vào cảm biến DHT22 trên Wokwi
+2. Hạ nhiệt độ xuống đúng mốc 30.0°C
+3. Quan sát góc xoay Servo và bản tin MQTT",Nhiệt độ DHT22: 30.0°C,"- Động cơ Servo xoay về 0° (OPEN)
+- ESP32 publish smartgarden/roof/state = OPEN (Retain)
+- App cập nhật thẻ Mái che sang ĐANG MỞ",Servo xoay về 0° chính xác tại 30.0°C và đồng bộ trạng thái ĐANG MỞ lên App,Pass,Boundary case - Ngưỡng mở mái che nắng 30.0°C
+TC_AUTO_009,Tự động bật đèn quang hợp (LED GPIO 2) khi ánh sáng giảm dưới 30% ở chế độ AUTO,ESP32 - Tự động & Khóa bơm,Medium,"1. Chế độ = AUTO, đèn LED đang OFF
+2. Cảm biến quang trở LDR ban đầu ở mức 70% ánh sáng","1. Bấm vào cảm biến LDR trên Wokwi
+2. Giảm độ sáng xuống 20% (< 30%)
+3. Quan sát bóng đèn LED vàng (GPIO 2) và topic smartgarden/growlight/state","Chế độ: AUTO
+Ánh sáng LDR: 20% (< 30%)","- Đèn LED vàng bật sáng (ON)
+- ESP32 publish smartgarden/growlight/state = ON (Retain)
+- App hiển thị Đèn quang hợp ĐANG BẬT","LED vàng sáng ngay khi ánh sáng xuống 20%, đồng bộ growlight/state=ON lên App",Pass,Positive case - Tự động bật đèn quang hợp AUTO
+TC_AUTO_010,Tự động tắt đèn quang hợp khi ánh sáng tăng chạm mốc 45% (giữ ON tại 38%),ESP32 - Tự động & Khóa bơm,Medium,"1. Chế độ = AUTO, đèn LED quang hợp đang ON
+2. Cảm biến LDR đang ở 20% ánh sáng","1. Kéo cảm biến LDR tăng lên 38% (trong vùng đệm 30–44%) và kiểm tra đèn
+2. Tiếp tục tăng LDR chạm mốc 45%
+3. Quan sát đèn LED vàng và bản tin MQTT",Ánh sáng LDR: 20% -> 38% -> 45%,"- Tại 38%: đèn vẫn giữ ON ổn định
+- Tại 45%: đèn tự động tắt (OFF) và publish smartgarden/growlight/state = OFF (Retain)","Tại 38% đèn giữ ON, đến đúng 45% đèn tự tắt và App chuyển sang ĐANG TẮT",Pass,Boundary case - Hysteresis đèn quang hợp (30% / 45%)
+TC_MQTT_001,Kết nối thành công 2 tài khoản esp32 (:8883) và mobile_app (:8084/mqtt) qua TLS/WSS,EMQX Cloud Broker,High,"1. EMQX Cloud Serverless smart-garden-broker đang Running
+2. Đã tạo 2 tài khoản esp32 và mobile_app trong Built-in Database","1. Mở terminal tại thư mục dự án d:\SmartGarden-main
+2. Chạy lệnh: node lab2-broker/verify-broker.mjs
+3. Quan sát kết quả bắt tay kết nối của esp32 (MQTTS :8883) và mobile_app (WSS :8084/mqtt)","Client 1: esp32 / esp32 (MQTTS :8883)
+Client 2: mobile_app / mobile_app (WSS :8084/mqtt)","- Cả 2 tài khoản nhận mã CONNACK Return Code = 0 (Connection Accepted)
+- Đường truyền mã hóa TLS 1.3 hợp lệ","Cả 2 client kết nối thành công qua TLS/WSS, script verify-broker.mjs ghi nhận PASS",Pass,"Positive case - Xác thực 2 tài khoản hợp lệ
+Bằng chứng: lab2-broker/test-results.log"
+TC_MQTT_002,Từ chối kết nối EMQX khi nhập sai mật khẩu tài khoản mobile_app,EMQX Cloud Broker,High,"1. EMQX Cloud Broker đang bật xác thực bắt buộc (Authentication)
+2. Tài khoản mobile_app đã tồn tại trên Broker","1. Mở MQTTX hoặc chạy kịch bản kiểm thử kết nối WSS :8084/mqtt
+2. Nhập Username: mobile_app và Password sai: wrongpass123
+3. Nhấn Connect và kiểm tra mã lỗi trả về","Username: mobile_app
+Password: wrongpass123","- Broker từ chối kết nối ngay ở bước bắt tay MQTT
+- Trả về mã lỗi CONNACK 0x04/0x05 (Not Authorized / Bad Username or Password)","Kết nối bị Broker từ chối với mã lỗi xác thực, không cho phép subscribe hay publish",Pass,Negative & Security case - Sai mật khẩu MQTT
+TC_MQTT_003,Từ chối kết nối ẩn danh (không cung cấp Username và Password),EMQX Cloud Broker,High,"1. EMQX Cloud Broker đang hoạt động
+2. Chế độ kết nối ẩn danh (Anonymous) bị tắt","1. Tạo kết nối mới tới w1e6b610.ala.asia-southeast1.emqxsl.com:8883
+2. Để trống hoàn toàn Username và Password
+3. Thực hiện Connect và kiểm tra phản hồi Broker","Username: (để trống)
+Password: (để trống)","- EMQX Broker ngắt và từ chối phiên kết nối ngay lập tức
+- Trả về mã lỗi CONNACK không cho phép truy cập ẩn danh",Kịch bản #1 trong verify-broker.mjs xác nhận chặn kết nối ẩn danh thành công (PASS),Pass,Negative & Security case - Chặn truy cập ẩn danh
+TC_MQTT_004,Chặn tài khoản mobile_app publish trái phép vào topic cảm biến smartgarden/temperature,EMQX Cloud Broker,High,"1. Bảng phân quyền Whitelist ACL đã cấu hình 28 luật Allow và luật cuối All Users -> Deny #
+2. Đã kết nối bằng tài khoản mobile_app","1. Mở một client subscriber lắng nghe topic smartgarden/temperature
+2. Dùng tài khoản mobile_app gửi lệnh Publish vào smartgarden/temperature với giá trị giả '99.9'
+3. Kiểm tra subscriber có nhận được gói tin hay không","User: mobile_app
+PUB Topic: smartgarden/temperature
+Payload: 99.9","- Broker áp dụng quy tắc Deny # và chặn đứng gói tin giả mạo
+- Không client nào nhận được giá trị '99.9'","Gói tin giả bị chặn hoàn toàn bởi ACL, verify-broker.mjs xác nhận ACL_BLOCK PASS",Pass,"Negative & Security case - Chặn App giả mạo dữ liệu cảm biến
+Liên quan: BUG_007 (đã Verified)"
+TC_MQTT_005,Chặn tài khoản esp32 publish vượt quyền vào topic lệnh smartgarden/pump/set,EMQX Cloud Broker,High,"1. Bảng phân quyền Whitelist ACL đang kích hoạt trên EMQX
+2. Tài khoản esp32 chỉ có quyền SUB 4 topic lệnh, không có quyền PUB","1. Đăng nhập MQTT bằng tài khoản esp32
+2. Thử Publish payload 'ON' vào topic smartgarden/pump/set
+3. Kiểm tra subscriber trên smartgarden/pump/set","User: esp32
+PUB Topic: smartgarden/pump/set
+Payload: ON","- EMQX từ chối gói tin vượt quyền theo nguyên tắc Whitelist tối thiểu
+- Không có lệnh giả nào phát đi tới các client khác",Broker chặn đứng hành vi vượt quyền của tài khoản esp32 theo đúng bảng ACL,Pass,Negative & Security case - Phân tách quyền thiết bị và ứng dụng
+TC_MQTT_006,Đồng bộ tức thì 4 trạng thái thiết bị cuối cùng cho App mới mở nhờ cờ Retain,EMQX Cloud Broker,High,"1. ESP32 đã publish pump/state=ON, growlight/state=OFF, roof/state=CLOSED, mode/state=AUTO với cờ retain=true
+2. Đóng hẳn tab ứng dụng trước khi test","1. Mở lại ứng dụng Smart Garden tại http://localhost:8081
+2. Quan sát ngay trạng thái 4 thiết bị và tab Hệ thống -> Nhật ký MQTT trong 1 giây đầu sau khi kết nối",4 topic .../state đã lưu Retain trên Broker,"- Ngay khi subscribe thành công, Broker đẩy lập tức 4 bản tin gắn nhãn RETAIN
+- Giao diện hiển thị đúng trạng thái thực tế của vườn không cần chờ ESP32 gửi lại",App nhận đủ 4 bản tin có nhãn RETAIN trong dưới 300ms sau khi kết nối WSS,Pass,"Positive case - Cơ chế đồng bộ MQTT Retain
+Liên quan: BUG_008 (đã Verified)"
+TC_MQTT_007,Phát tự động bản tin LWT 'OFFLINE' khi ESP32 ngắt nguồn hoặc mất mạng đột ngột,EMQX Cloud Broker,High,"1. ESP32 kết nối với LWT: topic='smartgarden/status', payload='OFFLINE', willQos=1, willRetain=true
+2. Ứng dụng đang hiển thị 'ESP32 Trực tuyến'","1. Ngắt đột ngột kết nối TCP của client esp32 (dừng mô phỏng Wokwi đột ngột không gửi DISCONNECT)
+2. Chờ hết thời gian KeepAlive
+3. Quan sát nhãn trạng thái ESP32 trên App và Nhật ký MQTT",Hành động: Ngắt socket đột ngột của client esp32,"- EMQX tự động phát smartgarden/status = OFFLINE (Retain)
+- App chuyển nhãn trạng thái sang 'ESP32 Ngoại tuyến'
+- Backend gửi cảnh báo mất kết nối ESP32 về Telegram","Broker phát chính xác bản tin LWT OFFLINE, App đổi sang Ngoại tuyến và Telegram nhận cảnh báo",Pass,Negative & Resilience case - Kiểm chứng Last Will & Testament
+TC_APP_001,Tự động kết nối EMQX WSS khi mở ứng dụng và cập nhật 5 thẻ cảm biến thời gian thực,App - Màn hình Vườn cây,High,"1. Mở trình duyệt Chrome truy cập http://localhost:8081
+2. Mạch ESP32 trên Wokwi đang chạy và gửi dữ liệu lên EMQX Cloud","1. Tải trang ứng dụng Smart Garden tại tab mặc định 'Vườn cây'
+2. Quan sát 2 nhãn trạng thái trên thẻ Hero phía trên
+3. Kéo thay đổi nhiệt độ trên Wokwi và quan sát thẻ Nhiệt độ trên App","URL: http://localhost:8081
+Dữ liệu trực tiếp từ ESP32 qua WSS :8084/mqtt","- App tự kết nối WSS, hiển thị nhãn 'Đã kết nối' và 'ESP32 Trực tuyến'
+- Đủ 5 thẻ cảm biến (Nhiệt độ, Độ ẩm đất, Mực nước bồn, Độ ẩm không khí, Ánh sáng) có thanh đo
+- Thời gian 'Cập nhật HH:MM:SS' cập nhật theo mỗi gói tin mới","App kết nối WSS trong dưới 1 giây, 5 thẻ cảm biến và giờ cập nhật nhảy mượt theo Wokwi",Pass,"Positive case - Happy path màn hình chính
+Trình duyệt: Chrome Desktop / Expo Web"
+TC_APP_002,Chuyển chế độ Tự động sang Thủ công và bật/tắt máy bơm đồng bộ 2 chiều,App - Màn hình Vườn cây,High,"1. App đang mở tại tab 'Vườn cây', đã kết nối EMQX Cloud
+2. Chế độ hiện tại = Tự động, mực nước bồn = 75% (> 15%)","1. Nhấn nút 'Thủ công' trên thẻ Hero
+2. Cuộn xuống mục 'Điều khiển thiết bị' và nhấn nút BẬT trên thẻ 'Máy bơm tưới cây'
+3. Chờ xác nhận trạng thái rồi nhấn nút TẮT
+4. Quan sát Relay trên Wokwi và Popup thông báo trên App","Chế độ: AUTO -> MANUAL
+Lệnh bơm: ON -> OFF
+Mực nước: 75%","- App gửi PUB QoS 1 tới mode/set=MANUAL, sau đó pump/set=ON và OFF
+- Nút bấm chỉ đổi sang ĐANG BẬT/ĐANG TẮT sau khi nhận phản hồi pump/state từ ESP32
+- Relay trên Wokwi bật/tắt tương ứng trong dưới 1 giây","Đồng bộ 2 chiều mượt mà dưới 500ms, đúng nguyên tắc Single Source of Truth từ topic .../state",Pass,Positive case - Điều khiển thiết bị Thủ công
+TC_APP_003,Khóa nút bật/tắt Máy bơm và Đèn quang hợp khi hệ thống đang ở chế độ Tự động,App - Màn hình Vườn cây,High,"1. App đang mở tại tab 'Vườn cây', đã kết nối EMQX
+2. Chế độ hiện tại là 'Tự động' (AUTO), mực nước = 75%","1. Cuộn xuống mục 'Điều khiển thiết bị'
+2. Kiểm tra trạng thái nút bấm trên thẻ 'Máy bơm tưới cây' và 'Đèn quang hợp'
+3. Thử bấm vào 2 nút này","Chế độ: AUTO
+Mực nước: 75%","- Cả 2 nút Máy bơm và Đèn quang hợp đều ở trạng thái vô hiệu hóa (disabled)
+- Hiển thị dòng giải thích rõ: 'Đang ở chế độ Tự động...'
+- Không gửi bất kỳ bản tin pump/set hay growlight/set nào lên Broker","Nút bấm bị khóa đúng quy tắc, hiển thị rõ lý do khóa và không phát sinh bản tin MQTT thừa",Pass,Negative case - Ngăn thao tác thủ công khi đang ở AUTO
+TC_APP_004,Hiển thị hộp thoại cảnh báo cạn nước và khóa cứng nút Máy bơm khi mực nước ≤ 15%,App - Màn hình Vườn cây,High,"1. App đang ở tab 'Vườn cây', đã kết nối EMQX
+2. Mực nước ban đầu = 75%","1. Giảm mực nước trên Wokwi (hoặc chọn kịch bản 'Cạn nước 10%' trong Mô phỏng) xuống 10%
+2. Quan sát hộp thoại Popup và thanh cảnh báo trên Hero
+3. Chuyển sang chế độ 'Thủ công' và kiểm tra nút 'Máy bơm tưới cây' so với 'Đèn quang hợp'","Mực nước: 10% (≤ 15%)
+Chế độ: MANUAL","- Tự động bật hộp thoại đỏ tiêu đề 'Cảnh báo cạn nước: Đã KHÓA máy bơm!'
+- Nút 'Máy bơm tưới cây' bị khóa cứng kèm nhãn 'Khóa an toàn: Mực nước (10%) ≤ 15%'
+- Nút 'Đèn quang hợp' vẫn bật/tắt bình thường ở chế độ Thủ công","Hộp thoại cảnh báo đỏ bật tức thì, nút bơm bị khóa ở cả AUTO/MANUAL trong khi đèn vẫn hoạt động bình thường",Pass,Safety case - Bảo vệ máy bơm tại tầng giao diện App
+TC_APP_005,Lưu tối đa 16 mẫu gần nhất trên Biểu đồ trực tiếp và chuyển đổi giữa 5 cảm biến,App - Màn hình Vườn cây,Medium,"1. App đang mở tại tab 'Vườn cây'
+2. Đang nhận liên tục dữ liệu từ ESP32 hoặc Mô phỏng","1. Chờ nhận liên tiếp 20 mẫu dữ liệu cảm biến
+2. Quan sát số lượng cột trên thẻ Biểu đồ trực tiếp và 3 số Thấp nhất / Hiện tại / Cao nhất
+3. Bấm lần lượt 5 nút chuyển tab: Độ ẩm đất, Nhiệt độ, Mực nước, Ánh sáng, Độ ẩm KK",Số mẫu đẩy vào: 20 mẫu liên tiếp,"- Biểu đồ tự loại bỏ 4 mẫu cũ nhất, chỉ giữ đúng 16 mẫu gần nhất
+- Tính chính xác giá trị Thấp nhất, Hiện tại, Cao nhất và vẽ đúng vạch ngưỡng đứt nét
+- Chuyển mượt giữa cả 5 loại cảm biến không lỗi giao diện",Kiểm thử hàm pushHistory() và quan sát trực quan trên App đều hoạt động chính xác 100%,Pass,Positive case - Biểu đồ xu hướng trực tiếp
+TC_APP_006,Chạy chế độ Mô phỏng cục bộ và tự động khôi phục dữ liệu thật khi tắt Mô phỏng,App - Màn hình Vườn cây,Low,"1. App đang kết nối EMQX và đã hiển thị dữ liệu thật từ ESP32 (ví dụ Nhiệt độ 28°C, Nước 72%)
+2. Đang ở tab 'Vườn cây'","1. Nhấn nút 'Mô phỏng' ở góc phải trên thẻ Hero
+2. Chọn kịch bản 'Cạn nước 10%'
+3. Kiểm tra giao diện đổi sang nước 10% và hiện nhãn 'Chế độ mô phỏng'
+4. Nhấn nút 'Đang mô phỏng' để tắt chế độ mô phỏng",Kịch bản mô phỏng: Cạn nước 10%,"- Khi bật Mô phỏng: không gửi lệnh thật xuống ESP32, kích hoạt đúng cảnh báo cạn nước trên giao diện
+- Khi tắt Mô phỏng: lập tức khôi phục lại số liệu thật gần nhất từ ESP32 (Nhiệt độ 28°C, Nước 72%)",Dữ liệu mô phỏng tách biệt hoàn toàn với ESP32 thật và khôi phục snapshot chính xác khi tắt,Pass,Positive case - Chế độ Mô phỏng & Snapshot Restore
+TC_APP_007,Khóa toàn bộ nút điều khiển và cài đặt khi ứng dụng mất kết nối EMQX Broker,App - Màn hình Vườn cây,High,"1. App đang kết nối EMQX Cloud (không bật chế độ Mô phỏng)
+2. Đang mở trình duyệt Chrome tại http://localhost:8081","1. Chuyển sang tab 'Hệ thống' và nhấn nút 'Ngắt kết nối'
+2. Quay về tab 'Vườn cây' và thử nhấn chuyển chế độ, bật Máy bơm, bật Đèn
+3. Chuyển sang tab 'Ngưỡng' và thử nhấn nút 'Lưu & Gửi xuống ESP32'",Trạng thái Broker: Ngắt kết nối chủ động,"- Hiển thị thanh cảnh báo đỏ mất kết nối Broker
+- Toàn bộ nút chuyển chế độ, điều khiển Bơm/Đèn và nút Lưu ngưỡng đều bị vô hiệu hóa
+- Không phát sinh lỗi văng ứng dụng (crash)","Toàn bộ điều khiển và cài đặt ngưỡng bị khóa hoàn toàn khi mất Broker, giao diện giữ ổn định",Pass,Negative & Resilience case - Chống gửi lệnh khi mất kết nối
+TC_THR_001,Cập nhật thành công ngưỡng độ ẩm đất hợp lệ (35%) và gửi lệnh QoS 1 xuống ESP32,App - Cài đặt Ngưỡng tưới,High,"1. App đã kết nối EMQX Cloud và đang mở tab 'Ngưỡng'
+2. Ngưỡng hiện tại là 30%","1. Xóa giá trị cũ trong ô 'Nhập ngưỡng bật bơm mới (0–100%)'
+2. Nhập số: 35
+3. Quan sát thanh 3 vùng hoạt động phía trên
+4. Nhấn nút 'Lưu & Gửi xuống ESP32'",Ngưỡng độ ẩm đất: 35,"- Thanh dải hoạt động cập nhật: Bật bơm < 35%, Duy trì 35–50%, Ngừng tưới ≥ 50%
+- Nút 'Lưu & Gửi xuống ESP32' khả dụng
+- Publish QoS 1 tới smartgarden/threshold/soil = '35' và hiện khung thông báo xanh thành công","App gửi PUB QoS 1 giá trị 35 thành công, hiện hộp xanh xác nhận và ESP32 áp dụng ngưỡng mới 35%",Pass,Positive case - Happy path cấu hình ngưỡng
+TC_THR_002,Chấp nhận cập nhật ngưỡng độ ẩm đất tại giá trị biên dưới bằng 0,App - Cài đặt Ngưỡng tưới,High,"1. App đã kết nối EMQX Cloud
+2. Đang ở tab 'Ngưỡng'","1. Nhập số '0' vào ô nhập ngưỡng
+2. Kiểm tra vùng hiển thị dải hoạt động và thông báo lỗi
+3. Nhấn nút 'Lưu & Gửi xuống ESP32'",Ngưỡng độ ẩm đất: 0 (biên dưới hợp lệ),"- Validation chấp nhận giá trị 0, không hiện báo lỗi đỏ
+- Ngưỡng tắt tính đúng = 15% (0 + 15)
+- Cho phép nhấn Lưu và gửi thành công '0' lên smartgarden/threshold/soil (QoS 1)","Giá trị biên 0 hợp lệ, gửi lệnh thành công và không lỗi validation",Pass,Boundary case - Giá trị biên dưới (min = 0)
+TC_THR_003,Chấp nhận cập nhật ngưỡng tại giá trị biên trên 100 và giới hạn ngưỡng tắt tối đa 100%,App - Cài đặt Ngưỡng tưới,High,"1. App đã kết nối EMQX Cloud
+2. Đang ở tab 'Ngưỡng'","1. Nhập số '100' vào ô nhập ngưỡng
+2. Kiểm tra ngưỡng ngừng tưới hiển thị trên thanh dải hoạt động
+3. Nhấn nút 'Lưu & Gửi xuống ESP32'",Ngưỡng độ ẩm đất: 100 (biên trên hợp lệ),"- Validation chấp nhận giá trị 100
+- Công thức min(100 + 15, 100) giới hạn ngưỡng tắt tại đúng 100% (không hiển thị 115%)
+- Gửi thành công '100' lên Broker ở QoS 1","Giá trị biên 100 hợp lệ, ngưỡng ngừng tưới chặn đúng tại 100% và gửi QoS 1 thành công",Pass,Boundary case - Giá trị biên trên (max = 100)
+TC_THR_004,Báo lỗi và khóa nút Lưu khi bỏ trống ô nhập ngưỡng độ ẩm đất,App - Cài đặt Ngưỡng tưới,High,"1. App đang mở tại tab 'Ngưỡng'
+2. Ô nhập ngưỡng ban đầu đang có giá trị 30","1. Chọn toàn bộ nội dung trong ô nhập ngưỡng và nhấn Backspace để xóa trống
+2. Quan sát viền ô nhập, thông báo bên dưới và trạng thái nút 'Lưu & Gửi xuống ESP32'",Ngưỡng độ ẩm đất: (để trống),"- Hiện thông báo lỗi đỏ: 'Vui lòng nhập ngưỡng độ ẩm đất (không được để trống).'
+- Nút 'Lưu & Gửi xuống ESP32' bị vô hiệu hóa
+- Không gửi bản tin MQTT nào lên Broker","Hiển thị đúng câu báo lỗi đỏ, nút Lưu bị khóa và không phát sinh bản tin MQTT",Pass,Negative case - Bỏ trống trường bắt buộc
+TC_THR_005,Báo lỗi và khóa nút Lưu khi chỉ nhập chuỗi khoảng trắng vào ô ngưỡng,App - Cài đặt Ngưỡng tưới,Medium,1. App đang mở tại tab 'Ngưỡng',"1. Xóa trống ô nhập ngưỡng
+2. Nhập 3 dấu cách liên tiếp ('   ')
+3. Quan sát thông báo lỗi và trạng thái nút Lưu",Ngưỡng độ ẩm đất: '   ' (chỉ chứa dấu cách),"- Hàm trim() nhận diện chuỗi rỗng và báo lỗi đỏ: 'Vui lòng nhập ngưỡng độ ẩm đất (không được để trống).'
+- Khóa nút Lưu, không gửi MQTT","Chuỗi toàn khoảng trắng bị chặn chính xác như chuỗi rỗng, nút Lưu bị khóa",Pass,Negative case - Nhập toàn khoảng trắng
+TC_THR_006,Báo lỗi và khóa nút Lưu khi nhập số âm (-5) vào ô ngưỡng độ ẩm đất,App - Cài đặt Ngưỡng tưới,High,1. App đang mở tại tab 'Ngưỡng',"1. Xóa ô nhập ngưỡng
+2. Nhập giá trị âm: '-5'
+3. Quan sát viền ô nhập, dòng thông báo đỏ và nút 'Lưu & Gửi xuống ESP32'",Ngưỡng độ ẩm đất: -5,"- Viền ô nhập chuyển đỏ
+- Hiện thông báo lỗi: 'Chỉ chấp nhận số nguyên dương từ 0 đến 100 (không chứa chữ, dấu âm hoặc số thập phân).'
+- Nút Lưu bị khóa, không gửi lệnh MQTT",Hiển thị đúng lỗi đỏ và khóa nút Lưu ngay lập tức (đã chụp minh chứng giao diện thực tế),Pass,"Negative case - Giá trị dưới biên âm (-5)
+Liên quan: BUG_009 (đã Verified)"
+TC_THR_007,Báo lỗi và khóa nút Lưu khi nhập số thập phân (30.5) vào ô ngưỡng độ ẩm đất,App - Cài đặt Ngưỡng tưới,Medium,1. App đang mở tại tab 'Ngưỡng',"1. Xóa ô nhập ngưỡng
+2. Nhập số thập phân: '30.5'
+3. Quan sát thông báo lỗi và trạng thái nút Lưu",Ngưỡng độ ẩm đất: 30.5,"- Regex /^\d+$/ từ chối dấu chấm thập phân
+- Hiện thông báo lỗi: 'Chỉ chấp nhận số nguyên dương từ 0 đến 100 (không chứa chữ, dấu âm hoặc số thập phân).'
+- Nút Lưu bị vô hiệu hóa","Số thập phân '30.5' bị chặn ngay lập tức, nút Lưu bị khóa",Pass,Negative case - Sai kiểu dữ liệu (số thập phân)
+TC_THR_008,Báo lỗi và khóa nút Lưu khi nhập ký tự chữ cái (abc) vào ô ngưỡng độ ẩm đất,App - Cài đặt Ngưỡng tưới,Medium,1. App đang mở tại tab 'Ngưỡng',"1. Xóa ô nhập ngưỡng
+2. Nhập chuỗi chữ cái: 'abc'
+3. Quan sát thông báo lỗi và trạng thái nút Lưu",Ngưỡng độ ẩm đất: abc,"- Regex /^\d+$/ từ chối ký tự chữ cái
+- Hiện thông báo lỗi: 'Chỉ chấp nhận số nguyên dương từ 0 đến 100 (không chứa chữ, dấu âm hoặc số thập phân).'
+- Nút Lưu bị vô hiệu hóa, không publish MQTT","Chuỗi chữ cái 'abc' bị chặn chính xác, nút Lưu vô hiệu hóa",Pass,Negative case - Sai kiểu dữ liệu (chữ cái)
+TC_THR_009,Báo lỗi và khóa nút Lưu khi nhập số nguyên vượt biên trên (101),App - Cài đặt Ngưỡng tưới,High,1. App đang mở tại tab 'Ngưỡng',"1. Xóa ô nhập ngưỡng
+2. Nhập số: '101'
+3. Quan sát thông báo lỗi và trạng thái nút Lưu",Ngưỡng độ ẩm đất: 101 (vượt max = 100),"- Hiện thông báo lỗi đỏ: 'Ngưỡng độ ẩm đất phải nằm trong khoảng 0–100%.'
+- Nút Lưu bị vô hiệu hóa, không publish lên Broker","Mốc vượt biên 101 bị chặn chính xác với thông báo khoảng 0–100%, nút Lưu bị khóa",Pass,Boundary & Negative case - Vượt biên trên (max + 1 = 101)
+TC_SYS_001,"Hiển thị đủ thông tin EMQX WSS, trạng thái ESP32 và trạng thái Sidecar Backend ONLINE",App - Hệ thống & Kết nối,High,"1. Sidecar Backend đang chạy tại http://localhost:4000
+2. App đang chạy tại http://localhost:8081 trên Chrome","1. Chuyển sang tab 'Hệ thống' ở thanh điều hướng 4 tab dưới cùng
+2. Kiểm tra khung 'Thông tin kết nối Broker'
+3. Cuộn xuống khung 'Sidecar Backend & Tài khoản' và nhấn nút 'Kiểm tra'",Địa chỉ Backend API: http://localhost:4000,"- Khung Broker hiện đúng host w1e6b610.ala.asia-southeast1.emqxsl.com, cổng WSS :8084/mqtt, tài khoản mobile_app
+- Khung Sidecar Backend đổi nhãn xanh 'ONLINE'
+- Thanh 4 tab dưới cùng hiện đầy đủ tên: Vườn cây, Lịch hẹn, Ngưỡng, Hệ thống","Thông tin Broker, nhãn Backend ONLINE và cả 4 tên tab hiển thị đầy đủ trên Chrome (đã sửa lỗi fetch bind và tab label)",Pass,"Positive case - Kiểm tra kết nối tổng thể
+Liên quan: BUG_001, BUG_003 (đều đã Verified)"
+TC_SYS_002,"Lọc nhật ký MQTT theo 5 nhóm, tạm dừng đóng băng danh sách và xóa nhật ký",App - Hệ thống & Kết nối,Low,"1. App đang mở tab 'Hệ thống'
+2. Nhật ký MQTT đã ghi nhận ít nhất 10 gói tin (SYS, SUB RETAIN, PUB QoS 1)","1. Cuộn xuống mục 'Nhật ký bản tin MQTT'
+2. Nhấn lần lượt 5 bộ lọc: Tất cả, Lệnh gửi, Trạng thái, Cảm biến, Hệ thống
+3. Nhấn nút 'Tạm dừng' và chờ ESP32 gửi thêm gói tin
+4. Nhấn 'Tiếp tục' rồi nhấn 'Xóa'",5 bộ lọc + Nút Tạm dừng / Tiếp tục / Xóa,"- Mỗi bộ lọc chỉ hiển thị đúng nhóm bản tin tương ứng
+- Khi 'Tạm dừng': danh sách đứng yên để dễ đọc trong khi nền vẫn nhận gói tin mới
+- Khi bấm 'Xóa': danh sách log được làm sạch về 0","Cả 5 bộ lọc, chế độ Tạm dừng và nút Xóa hoạt động chính xác, gắn rõ badge PUB QoS 1 và RETAIN",Pass,Positive case - Nhật ký giám sát MQTT
+TC_SYS_003,Tự động kết nối lại EMQX Cloud mỗi 5 giây khi mạng gián đoạn và đăng ký lại 10 topic,App - Hệ thống & Kết nối,High,"1. App đang mở tab 'Hệ thống', công tắc 'Tự động kết nối lại' đang BẬT
+2. Đang kết nối EMQX WSS ổn định","1. Ngắt kết nối mạng (hoặc bật Offline trong DevTools Network) trong 10 giây
+2. Quan sát bộ đếm 'Số lần kết nối lại' và Nhật ký hệ thống
+3. Bật lại mạng và chờ tối đa 5 giây","Chu kỳ tự kết nối lại: 5 giây
+KeepAlive: 60 giây","- App tự phát hiện mất mạng và tăng bộ đếm thử kết nối lại mỗi 5 giây
+- Khi có mạng trở lại: tự kết nối thành công, đăng ký lại đủ 10 topic và tự mở khóa các nút điều khiển","App tự động kết nối lại mượt mà ngay khi có mạng, đồng bộ đủ 10 topic và 4 bản tin Retain",Pass,Negative & Resilience case - Tự phục hồi kết nối WSS
+TC_AUTH_001,Đăng ký thành công tài khoản đầu tiên với dữ liệu hợp lệ (tự động cấp quyền Admin),Backend - Đăng nhập & Phân quyền,High,"1. Sidecar Backend đang chạy tại http://localhost:4000 với bảng users trống
+2. Mở App tab 'Hệ thống' -> 'Đăng ký mới' (hoặc Swagger /api/docs)","1. Nhập Họ và tên: 'Nguyễn Đình Nhàng'
+2. Nhập Email: 'admin@smartgarden.vn'
+3. Nhập Mật khẩu: 'Admin@1234' (10 ký tự)
+4. Nhấn nút 'Tạo tài khoản'","fullName: Nguyễn Đình Nhàng
+email: admin@smartgarden.vn
+password: Admin@1234","- API POST /api/v1/auth/register trả về HTTP 201 Created
+- Trả về thông tin user với role = 'admin', kèm accessToken và refreshToken
+- Tự động đăng nhập vào phiên làm việc trên App","Trả về HTTP 201, tạo thành công tài khoản đầu tiên với quyền admin và lưu phiên JWT hợp lệ",Pass,Positive case - Đăng ký tài khoản đầu tiên (Admin)
+TC_AUTH_002,Đăng ký thất bại khi nhập địa chỉ email đã tồn tại trong hệ thống,Backend - Đăng nhập & Phân quyền,High,"1. Sidecar Backend đang chạy tại http://localhost:4000
+2. Email 'admin@smartgarden.vn' đã tồn tại trong bảng users","1. Mở mục 'Đăng ký mới' (hoặc gọi POST /api/v1/auth/register)
+2. Nhập Họ tên: 'Người dùng trùng'
+3. Nhập Email trùng: 'admin@smartgarden.vn'
+4. Nhập Mật khẩu: 'Test@12345' và nhấn Tạo tài khoản","fullName: Người dùng trùng
+email: admin@smartgarden.vn
+password: Test@12345","- API trả về mã lỗi HTTP 409 Conflict (mã EMAIL_EXISTS)
+- Hiển thị thông báo lỗi: 'Email này đã được đăng ký.'
+- Không tạo bản ghi trùng lặp trong CSDL","API trả về đúng HTTP 409 và thông báo 'Email này đã được đăng ký.', CSDL không phát sinh dòng trùng",Pass,Negative case - Đăng ký trùng Email
+TC_AUTH_003,Đăng ký thất bại khi mật khẩu chỉ có 7 ký tự (dưới mức biên tối thiểu 8 ký tự),Backend - Đăng nhập & Phân quyền,High,"1. Sidecar Backend đang chạy tại http://localhost:4000
+2. Email 'newuser@smartgarden.vn' chưa tồn tại","1. Mở mục 'Đăng ký mới'
+2. Nhập Họ tên: 'Tester Moi'
+3. Nhập Email: 'newuser@smartgarden.vn'
+4. Nhập Mật khẩu 7 ký tự: 'Abc@123' và nhấn Tạo tài khoản","fullName: Tester Moi
+email: newuser@smartgarden.vn
+password: Abc@123 (7 ký tự)","- Zod validation chặn yêu cầu và trả về HTTP 400 Bad Request
+- Hiển thị lỗi: 'Mật khẩu phải có ít nhất 8 ký tự.'
+- Không tạo tài khoản trong CSDL",Trả về HTTP 400 kèm đúng thông báo 'Mật khẩu phải có ít nhất 8 ký tự.',Pass,Boundary & Negative case - Mật khẩu dưới biên min (7 < 8)
+TC_AUTH_004,Đăng ký thất bại khi nhập email sai định dạng (thiếu ký tự @),Backend - Đăng nhập & Phân quyền,Medium,"1. Sidecar Backend đang chạy tại http://localhost:4000
+2. Mở mục 'Đăng ký mới'","1. Nhập Họ tên: 'Tester Sai Email'
+2. Nhập Email thiếu @: 'invalid-email.vn'
+3. Nhập Mật khẩu: 'Valid@1234'
+4. Nhấn nút 'Tạo tài khoản'","fullName: Tester Sai Email
+email: invalid-email.vn
+password: Valid@1234","- API trả về HTTP 400 Bad Request
+- Hiển thị thông báo lỗi: 'Địa chỉ email không hợp lệ.'
+- Không tạo tài khoản trong CSDL",Zod validation từ chối và trả về HTTP 400 với đúng thông báo 'Địa chỉ email không hợp lệ.',Pass,Negative case - Sai định dạng Email
+TC_AUTH_005,Đăng nhập thành công với email và mật khẩu hợp lệ,Backend - Đăng nhập & Phân quyền,High,"1. Sidecar Backend đang chạy tại http://localhost:4000
+2. Tài khoản 'admin@smartgarden.vn' / 'Admin@1234' đã đăng ký và đang hoạt động","1. Mở App tab 'Hệ thống' -> chọn tab 'Đăng nhập'
+2. Nhập Email: 'admin@smartgarden.vn'
+3. Nhập Mật khẩu: 'Admin@1234'
+4. Nhấn nút 'Đăng nhập'","email: admin@smartgarden.vn
+password: Admin@1234","- API POST /api/v1/auth/login trả về HTTP 200 OK
+- Trả về cặp accessToken + refreshToken hợp lệ
+- Giao diện hiển thị tên tài khoản, quyền Admin và mở khóa tab 'Lịch hẹn'","Đăng nhập thành công (HTTP 200), giao diện hiện thông tin Admin và mở khóa đầy đủ tab Lịch hẹn",Pass,Positive case - Happy path Đăng nhập JWT
+TC_AUTH_006,Đăng nhập thất bại khi nhập sai mật khẩu và không làm lộ thông tin tồn tại của email,Backend - Đăng nhập & Phân quyền,High,"1. Sidecar Backend đang chạy tại http://localhost:4000
+2. Tài khoản 'admin@smartgarden.vn' đã tồn tại","1. Mở mục 'Đăng nhập'
+2. Nhập Email đúng: 'admin@smartgarden.vn'
+3. Nhập Mật khẩu sai: 'WrongPass@999'
+4. Nhấn nút 'Đăng nhập'","email: admin@smartgarden.vn
+password: WrongPass@999","- API trả về HTTP 401 Unauthorized (INVALID_CREDENTIALS)
+- Hiển thị thông báo chung an toàn: 'Email hoặc mật khẩu không chính xác.'
+- Không cấp token, không mở khóa tab Lịch hẹn",API trả về HTTP 401 và thông báo an toàn 'Email hoặc mật khẩu không chính xác.' (không lộ email có tồn tại),Pass,Negative & Security case - Sai mật khẩu đăng nhập
+TC_AUTH_007,Chặn tài khoản quyền Viewer gọi API tạo lịch hẹn tưới chỉ dành cho Admin,Backend - Đăng nhập & Phân quyền,High,"1. Hệ thống đã có tài khoản Admin thứ 1
+2. Đăng ký thêm tài khoản thứ 2 ('viewer@smartgarden.vn') nhận quyền mặc định 'viewer'","1. Đăng nhập bằng tài khoản 'viewer@smartgarden.vn' để lấy accessToken
+2. Gửi request POST /api/v1/schedules kèm Bearer token của Viewer
+3. Kiểm tra mã trạng thái HTTP trả về","Role: viewer
+Endpoint: POST /api/v1/schedules","- Middleware requireAdmin từ chối truy cập và trả về HTTP 403 Forbidden
+- Lịch hẹn không được tạo trong cơ sở dữ liệu","Trả về chính xác HTTP 403 Forbidden, bảo vệ hoàn toàn quyền quản trị RBAC (Pass trong 25/25 test Backend)",Pass,Negative & Security case - Kiểm tra phân quyền RBAC
+TC_SCH_001,Tạo mới lịch hẹn tưới tự động hợp lệ bằng tài khoản Admin,Backend - Lịch hẹn & Thời tiết,High,"1. Đã đăng nhập tài khoản quyền Admin trên App hoặc Swagger /api/docs
+2. Sidecar Backend đang chạy bình thường","1. Mở tab 'Lịch hẹn' (hoặc POST /api/v1/schedules)
+2. Nhập tên lịch 'Tưới sáng tự động', thiết bị PUMP, giờ '06:30', thời lượng 5 phút, chọn thứ 2-4-6, bật tránh mưa
+3. Nhấn lưu lịch hẹn","label: Tưới sáng tự động
+targetDevice: PUMP
+startTime: 06:30
+durationMinutes: 5
+daysOfWeek: [1, 3, 5]
+weatherGuardEnabled: true","- API trả về HTTP 201 Created kèm đối tượng lịch hẹn có ID mới
+- Lịch hẹn được lưu bền vào bảng schedules trong SQLite/PostgreSQL
+- Hiển thị ngay trong danh sách lịch hẹn trên App","Tạo lịch hẹn thành công (HTTP 201), dữ liệu lưu bền trong CSDL và hiển thị đúng trên App",Pass,"Positive case - Tạo lịch tưới tự động
+Liên quan: BUG_002 (đã Verified - 25/25 PASS)"
+TC_SCH_002,Từ chối tạo lịch hẹn khi nhập giờ bắt đầu sai định dạng (25:99),Backend - Lịch hẹn & Thời tiết,Medium,"1. Đã đăng nhập tài khoản quyền Admin
+2. Sidecar Backend đang chạy tại http://localhost:4000","1. Gửi request POST /api/v1/schedules với Bearer token Admin
+2. Truyền startTime không hợp lệ là '25:99'
+3. Kiểm tra phản hồi HTTP và thông báo lỗi","label: Lịch giờ sai
+targetDevice: PUMP
+startTime: 25:99
+durationMinutes: 5
+daysOfWeek: [1]","- API trả về HTTP 400 Bad Request
+- Hiển thị lỗi: 'Giờ bắt đầu phải theo định dạng HH:mm (00:00–23:59).'
+- Không lưu bản ghi vào bảng schedules","Regex HH:mm từ chối chính xác '25:99', trả về HTTP 400 cùng thông báo đúng quy định",Pass,Negative case - Sai định dạng thời gian lịch hẹn
+TC_SCH_003,Từ chối tạo lịch hẹn khi danh sách ngày trong tuần bị bỏ trống,Backend - Lịch hẹn & Thời tiết,Medium,"1. Đã đăng nhập tài khoản quyền Admin
+2. Sidecar Backend đang chạy tại http://localhost:4000","1. Gửi request POST /api/v1/schedules với Bearer token Admin
+2. Truyền mảng daysOfWeek rỗng: []
+3. Kiểm tra mã trạng thái và thông báo lỗi trả về","label: Lịch thiếu ngày
+targetDevice: PUMP
+startTime: 07:00
+durationMinutes: 5
+daysOfWeek: []","- API trả về HTTP 400 Bad Request
+- Hiển thị thông báo lỗi: 'Phải chọn ít nhất 1 ngày trong tuần.'
+- Không lưu lịch hẹn rỗng vào CSDL",API trả về HTTP 400 với đúng câu lỗi 'Phải chọn ít nhất 1 ngày trong tuần.',Pass,Negative case - Thiếu danh sách ngày lặp lại
+TC_SCH_004,Tự động hoãn phiên tưới khi dự báo mưa Đà Nẵng (Open-Meteo) vượt quá 70%,Backend - Lịch hẹn & Thời tiết,High,"1. Lịch hẹn có weatherGuardEnabled = true
+2. WeatherService kết nối Open-Meteo (Đà Nẵng 16.05°N, 108.20°E)","1. Kích hoạt đánh giá lịch tưới trong điều kiện dự báo 3 giờ tới xác suất mưa = 85% (> 70%)
+2. Kiểm tra quyết định của ScheduleService và bản ghi lịch sử chạy (schedule_runs)","weatherGuardEnabled: true
+Xác suất mưa 3h tới: 85% (ngưỡng 70%)","- ScheduleService tự động hoãn kích hoạt máy bơm
+- Ghi nhận trạng thái phiên chạy là SKIPPED_RAIN trong bảng schedule_runs
+- Không gửi lệnh bật máy bơm xuống ESP32",Kiểm thử tự động Backend (test suite 25/25) xác nhận tự động bỏ qua tưới và ghi trạng thái SKIPPED_RAIN,Pass,Positive case - Lịch tưới thông minh tránh mưa Open-Meteo
+TC_SCH_005,Xuất báo cáo lịch sử cảm biến ra file Excel CSV (UTF-8 BOM) không lỗi font tiếng Việt,Backend - Lịch hẹn & Thời tiết,Low,"1. Đã đăng nhập tài khoản hợp lệ
+2. Bảng telemetry_readings đã có dữ liệu cảm biến lưu từ ESP32","1. Gọi GET /api/v1/reports/export.csv (hoặc bấm nút Xuất CSV trên App)
+2. Kiểm tra HTTP Header và mở file tải về bằng Microsoft Excel",Endpoint: GET /api/v1/reports/export.csv?range=24h,"- Trả về HTTP 200 OK với Content-Type text/csv; charset=utf-8 và byte mở đầu UTF-8 BOM (EF BB BF)
+- File mở trong Excel hiển thị đúng dấu tiếng Việt và đầy đủ 5 cột cảm biến","Tải file CSV thành công, có UTF-8 BOM và hiển thị sắc nét tiếng Việt khi mở trên Excel",Pass,Positive case - Xuất báo cáo Excel CSV
+TC_BOT_001,Nhắn lệnh /status tới @smartgarden_nhom6_bot bằng Chat ID hợp lệ và nhận báo cáo vườn,Telegram Bot & Giám sát 24/7,High,"1. Backend đang chạy với TELEGRAM_BOT_TOKEN hợp lệ trong backend/.env
+2. Telegram Chat ID của Admin đã được lưu và bật trong tab Ngưỡng -> Cảnh báo đa kênh 24/7","1. Mở ứng dụng Telegram, vào khung chat với bot @smartgarden_nhom6_bot
+2. Gửi tin nhắn: /status
+3. Chờ phản hồi trong vòng 3 giây","Telegram Command: /status
+Chat ID: Đã cấu hình cấp quyền trên App","- Bot phản hồi tức thì đầy đủ: Điểm sức khỏe vườn (/100), 5 chỉ số cảm biến, chỉ số VPD (kPa), trạng thái Chế độ/Bơm/Đèn/Mái che và gợi ý chăm sóc cây","Bot @smartgarden_nhom6_bot trả lời sau ~1 giây đủ 5 cảm biến, VPD và gợi ý chăm cây (đã lưu ảnh minh chứng thật)",Pass,Positive case - Xem tình trạng vườn qua Telegram Bot
+TC_BOT_002,Nhắn lệnh /water 1 để bật máy bơm tưới nhanh 1 phút và tự động hoàn trả chế độ AUTO,Telegram Bot & Giám sát 24/7,High,"1. ESP32 trên Wokwi đang kết nối EMQX, mực nước > 15%, chế độ AUTO
+2. Telegram Chat ID của Admin đã được cấp quyền","1. Nhắn lệnh '/water 1' cho bot @smartgarden_nhom6_bot
+2. Kiểm tra tin nhắn phản hồi từ Bot và Relay máy bơm trên Wokwi
+3. Chờ hết 1 phút và kiểm tra trạng thái bơm + chế độ","Telegram Command: /water 1
+Mực nước: 72% (> 15%)","- Bot phản hồi: '✅ Đã bật máy bơm tưới nhanh trong 1 phút (tự động tắt & hoàn trả chế độ AUTO sau khi xong).'
+- Relay bơm bật ON trong 1 phút rồi tự tắt và chuyển lại chế độ AUTO","Bot xác nhận và điều khiển bật bơm 1 phút thành công trên hệ thống thật, hết giờ tự hoàn trả AUTO",Pass,Positive case - Điều khiển tưới 2 chiều qua Telegram
+TC_BOT_003,Từ chối lệnh điều khiển gửi từ Telegram Chat ID chưa được Admin cấp quyền,Telegram Bot & Giám sát 24/7,High,"1. Backend đã lưu Telegram Chat ID của Admin
+2. Sử dụng một tài khoản Telegram lạ khác (Chat ID không khớp cấu hình)","1. Từ tài khoản Telegram chưa được cấp quyền, nhắn lệnh '/water 2' tới @smartgarden_nhom6_bot
+2. Quan sát phản hồi của Bot, trạng thái máy bơm và bảng audit_logs","Telegram Command: /water 2
+Chat ID: Tài khoản lạ chưa cấu hình","- Bot từ chối thực thi và trả về cảnh báo: '⛔ Chat ID (...) chưa được cấp quyền điều khiển khu vườn...'
+- Không gửi lệnh MQTT bật máy bơm
+- Ghi log sự kiện TELEGRAM_UNAUTHORIZED_ATTEMPT vào bảng audit_logs",Bot chặn hoàn toàn lệnh từ Chat ID lạ và ghi nhận đầy đủ nhật ký kiểm toán bảo mật,Pass,Negative & Security case - Chặn người lạ điều khiển Bot
+TC_BOT_004,Tự động cưỡng chế ngắt máy bơm khi chạy liên tục vượt quá 15 phút và nhắn báo Telegram,Telegram Bot & Giám sát 24/7,High,"1. Backend đang chạy AnomalyWatchdog với giới hạn maxPumpContinuousMinutes = 15
+2. Cảnh báo Telegram đã bật và máy bơm đang ON liên tục","1. Duy trì trạng thái máy bơm ON liên tục vượt quá mốc 15 phút
+2. Quan sát phản ứng của AnomalyWatchdog trên Backend, trạng thái máy bơm và khung chat Telegram",Thời gian bơm ON liên tục: > 15 phút,"- Watchdog tự động gửi lệnh chuyển sang MANUAL và ngắt máy bơm OFF
+- Bot gửi tin nhắn khẩn cấp: '[Smart Garden] Ngắt khẩn cấp: Máy bơm chạy quá thời gian an toàn!'
+- Ghi nhận cảnh báo vào lịch sử hệ thống",Watchdog cưỡng chế ngắt bơm chính xác sau mốc 15 phút và gửi đúng tin nhắn khẩn cấp về Telegram thật,Pass,Safety case - Giám sát ngắt bơm quá giờ (Watchdog 15 phút)

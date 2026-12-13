@@ -136,7 +136,6 @@ export class BackendMqttWorker {
           resolve(false);
         }, timeoutMs),
       };
-      waiter.timer.unref?.();
       this._stateWaiters.add(waiter);
     });
   }

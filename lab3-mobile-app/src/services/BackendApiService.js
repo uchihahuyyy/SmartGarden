@@ -38,7 +38,10 @@ export class BackendApiService {
     fetchImpl = globalThis.fetch,
   } = {}) {
     this.storage = storage;
-    this.fetchImpl = fetchImpl;
+    this.fetchImpl =
+      fetchImpl === globalThis.fetch && typeof globalThis.fetch === 'function'
+        ? globalThis.fetch.bind(globalThis)
+        : fetchImpl;
     this.listeners = new Set();
     this._refreshPromise = null;
     this._sseSource = null;

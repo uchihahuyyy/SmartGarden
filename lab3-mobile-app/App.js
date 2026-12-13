@@ -63,6 +63,7 @@ export default function App() {
           <Tab.Navigator
             screenOptions={({ route }) => ({
               headerShown: false,
+              tabBarLabelPosition: 'below-icon',
               sceneStyle: { backgroundColor: COLORS.background },
               tabBarActiveTintColor: COLORS.mintBright,
               tabBarInactiveTintColor: COLORS.textOnDarkMuted,
