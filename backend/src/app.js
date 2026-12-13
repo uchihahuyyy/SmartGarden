@@ -41,6 +41,7 @@ export function createApp({
   emailTransport,
 }) {
   const app = express();
+  app.set('trust proxy', 1);
   const startedAtMs = Date.now();
   let httpRequestsTotal = 0;
 

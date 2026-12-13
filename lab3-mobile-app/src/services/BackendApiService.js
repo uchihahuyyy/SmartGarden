@@ -70,7 +70,12 @@ export class BackendApiService {
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (parsed.baseUrl) {
-        this.baseUrl = normalizeBaseUrl(parsed.baseUrl);
+        const savedUrl = normalizeBaseUrl(parsed.baseUrl);
+        const isSavedLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(savedUrl);
+        const isDefaultRemote = !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(DEFAULT_BASE_URL);
+        if (!(isSavedLocalhost && isDefaultRemote)) {
+          this.baseUrl = savedUrl;
+        }
       }
       this.accessToken = parsed.accessToken || null;
       this.refreshToken = parsed.refreshToken || null;
