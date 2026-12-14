@@ -15,6 +15,8 @@ import { AgronomyService } from './services/AgronomyService.js';
 import { WeatherService } from './services/WeatherService.js';
 import { TelegramBotService } from './services/TelegramBotService.js';
 import { ReportService } from './services/ReportService.js';
+import { AiGatewayService } from './services/AiGatewayService.js';
+import { AiAgentService } from './services/AiAgentService.js';
 import { EventDetector } from './mqtt/EventDetector.js';
 import { createAuthMiddlewares } from './middlewares/authMiddleware.js';
 import { createAuthRouter } from './routes/auth.routes.js';
@@ -30,6 +32,7 @@ import {
 } from './routes/crops.routes.js';
 import { createReportsRouter } from './routes/reports.routes.js';
 import { createDocsRouter } from './routes/docs.routes.js';
+import { createAiRouter } from './routes/ai.routes.js';
 import { AppError, errorHandler } from './middlewares/errorHandler.js';
 
 export function createApp({
@@ -75,7 +78,11 @@ export function createApp({
       credentials: true,
     })
   );
-  app.use(express.json({ limit: '64kb' }));
+  const defaultJsonParser = express.json({ limit: '64kb' });
+  app.use((req, res, next) => {
+    if (req.path.startsWith('/api/v1/ai/')) return next();
+    return defaultJsonParser(req, res, next);
+  });
 
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -128,6 +135,22 @@ export function createApp({
     weatherService,
     sseHub,
   });
+  const aiGatewayService = new AiGatewayService({
+    config,
+    fetchImpl,
+  });
+  const aiAgentService = new AiAgentService({
+    db,
+    aiGatewayService,
+    agronomyService,
+    weatherService,
+    scheduleService,
+    settingsService,
+    telemetryService,
+    eventService,
+    auditService,
+    sseHub,
+  });
   const telegramBotService = new TelegramBotService({
     config,
     settingsService,
@@ -135,11 +158,18 @@ export function createApp({
     scheduleService,
     mqttWorker,
     auditService,
+    aiAgentService,
     fetchImpl,
   });
   const reportService = new ReportService({ db });
 
   const { requireAuth, requireAdmin } = createAuthMiddlewares(authService);
+
+  // Mount AI routes before global 64kb body parser so multimodal chat images (<= 8mb) pass cleanly
+  app.use(
+    '/api/v1/ai',
+    createAiRouter({ aiAgentService, requireAuth, requireAdmin })
+  );
 
   // OpenAPI 3.1 Spec & Interactive Documentation (/api/openapi.json, /api/docs)
   app.use('/api', createDocsRouter());
@@ -302,6 +332,8 @@ export function createApp({
       scheduleService,
       agronomyService,
       weatherService,
+      aiGatewayService,
+      aiAgentService,
       telegramBotService,
       reportService,
       requireAuth,

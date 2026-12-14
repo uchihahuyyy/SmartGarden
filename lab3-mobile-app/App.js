@@ -23,6 +23,7 @@ import { mqttClientService } from './src/services/MqttClientService';
 import { backendApiService } from './src/services/BackendApiService';
 import EventPopupModal from './src/components/EventPopupModal';
 import HomeScreen from './src/screens/HomeScreen';
+import AiCopilotScreen from './src/screens/AiCopilotScreen';
 import AutomationScreen from './src/screens/AutomationScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import ConnectionScreen from './src/screens/ConnectionScreen';
@@ -32,6 +33,7 @@ const Tab = createBottomTabNavigator();
 // Ánh xạ tên tab -> [icon khi đang chọn, icon khi không chọn] của bộ Ionicons
 const VALID_TAB_ICONS = {
   Home: ['leaf', 'leaf-outline'],
+  Copilot: ['sparkles', 'sparkles-outline'],
   Automation: ['calendar', 'calendar-outline'],
   Settings: ['options', 'options-outline'],
   Connection: ['pulse', 'pulse-outline'],
@@ -106,6 +108,11 @@ export default function App() {
               name="Home"
               component={HomeScreen}
               options={{ title: 'Vườn cây' }}
+            />
+            <Tab.Screen
+              name="Copilot"
+              component={AiCopilotScreen}
+              options={{ title: 'Trợ lý AI' }}
             />
             <Tab.Screen
               name="Automation"

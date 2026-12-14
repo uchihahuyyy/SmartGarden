@@ -186,6 +186,38 @@ export function buildOpenApiSpec() {
           responses: { 200: { description: 'Tệp CSV' } },
         },
       },
+      '/api/v1/ai/status': {
+        get: {
+          tags: ['AI Agent (Muse Spark)'],
+          summary: 'Kiểm tra kết nối muse2api (/v1/models) và chế độ AI đang hoạt động',
+          security: [{ BearerAuth: [] }],
+          responses: { 200: { description: 'Trạng thái AI Gateway' } },
+        },
+      },
+      '/api/v1/ai/chat': {
+        post: {
+          tags: ['AI Agent (Muse Spark)'],
+          summary: 'Trò chuyện tiếng Việt tự nhiên (hỗ trợ ảnh lá cây Base64) & gọi 8 Tool điều khiển vườn',
+          security: [{ BearerAuth: [] }],
+          responses: { 200: { description: 'Lời phản hồi + Action Card chờ xác nhận / đã chạy' } },
+        },
+      },
+      '/api/v1/ai/actions/{token}/execute': {
+        post: {
+          tags: ['AI Agent (Muse Spark)'],
+          summary: 'Xác nhận thực thi thẻ Action Card đã đề xuất (Admin + Khóa nước > 15%)',
+          security: [{ BearerAuth: [] }],
+          responses: { 200: { description: 'Kết quả thực thi từng bước Tool' } },
+        },
+      },
+      '/api/v1/ai/actions/{token}/cancel': {
+        post: {
+          tags: ['AI Agent (Muse Spark)'],
+          summary: 'Hủy bỏ thẻ Action Card đang chờ xác nhận (Admin)',
+          security: [{ BearerAuth: [] }],
+          responses: { 200: { description: 'Đã hủy hành động' } },
+        },
+      },
     },
   };
 }

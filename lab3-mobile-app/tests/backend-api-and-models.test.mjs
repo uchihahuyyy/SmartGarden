@@ -150,3 +150,88 @@ test('BackendApiService v2.0 supports crop profiles, VPD diagnostics, quick-run/
     await ctx.close();
   }
 });
+
+test('BackendApiService AI Copilot methods send chat, confirm Action Card execution, and clear history against real Backend', async () => {
+  const fakeMuseFetch = async (url) => {
+    if (url.includes('/models')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ data: [{ id: 'muse-spark' }] }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        model: 'muse-spark',
+        choices: [
+          {
+            message: {
+              role: 'assistant',
+              content: JSON.stringify({
+                reply: 'Đã chuẩn bị chuyển cấu hình sang Dâu tây.',
+                actions: [
+                  {
+                    tool: 'apply_crop_profile',
+                    args: { cropSlugOrId: 'strawberry' },
+                  },
+                ],
+              }),
+            },
+          },
+        ],
+      }),
+    };
+  };
+
+  const ctx = await createTestContext({
+    fetchImpl: fakeMuseFetch,
+    config: {
+      aiEnabled: true,
+      aiBaseUrl: 'http://127.0.0.1:18610/v1',
+      aiModel: 'muse-spark',
+    },
+  });
+
+  try {
+    const api = new BackendApiService({
+      baseUrl: ctx.baseUrl,
+      storage: null,
+    });
+    await api.register({
+      email: 'ai@smartgarden.vn',
+      password: 'AiPassword123',
+      fullName: 'AI Owner',
+    });
+
+    const status = await api.fetchAiStatus();
+    assert.equal(status.ok, true);
+    assert.equal(status.mode, 'muse2api');
+
+    const chatRes = await api.sendAiChat({
+      message: 'Đổi sang chăm cây dâu tây',
+      autoExecute: false,
+    });
+    assert.equal(chatRes.ok, true);
+    assert.equal(chatRes.pendingAction.status, 'pending');
+
+    const execRes = await api.executeAiAction(chatRes.pendingAction.token);
+    assert.equal(execRes.ok, true);
+    assert.equal(execRes.status, 'executed');
+    assert.deepEqual(ctx.publishedMqtt[0], {
+      topic: 'smartgarden/threshold/soil',
+      payload: '38',
+    });
+
+    const histBefore = await api.fetchAiHistory();
+    assert.equal(histBefore.messages.length, 2);
+
+    const cleared = await api.clearAiHistory();
+    assert.equal(cleared.ok, true);
+    const histAfter = await api.fetchAiHistory();
+    assert.equal(histAfter.messages.length, 0);
+  } finally {
+    await ctx.close();
+  }
+});

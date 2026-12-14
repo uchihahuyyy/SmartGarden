@@ -28,23 +28,41 @@ npm run dev
 
 ---
 
-## 2. Chạy Kiểm thử Tự động (30 Kịch bản Unit & Integration Tests)
+## 2. Chạy Kiểm thử Tự động (39 Kịch bản Unit & Integration Tests)
 
 ```powershell
-# Backend (25 kịch bản kiểm thử toàn bộ 7 trụ cột)
+# Backend (33 kịch bản: DB, Auth, Telemetry, Agronomy, Weather, Watchdog, SSE, AI Copilot & Telegram Vision)
 cd backend
 npm test
 
-# Mobile App (5 kịch bản kiểm thử OOP Models & BackendApiService v2.0)
+# Mobile App (6 kịch bản: OOP Models & BackendApiService + AI Copilot)
 cd ../lab3-mobile-app
 npm test
 ```
 
 ---
 
-## 3. Lệnh ChatOps trên Telegram Bot
+## 3. Kết nối AI Agent `Muse Spark` qua `lichao199208/muse2api`
+
+1. Khởi chạy server `muse2api` theo hướng dẫn repo `https://github.com/lichao199208/muse2api` (mặc định lắng nghe tại cổng **`18610`**).
+2. Khai báo trong `backend/.env`:
+   ```env
+   AI_ENABLED=true
+   AI_BASE_URL=http://127.0.0.1:18610/v1
+   AI_API_KEY=<khoa_api_cua_muse2api>
+   AI_MODEL=muse-spark
+   ```
+3. Mở tab **`Trợ lý AI`** trên ứng dụng hoặc nhắn trực tiếp câu tiếng Việt / gửi ảnh chụp lá cây vào **Telegram Bot** — AI tự động chọn Tool điều khiển (có thẻ xác nhận an toàn `Action Card` trên App và nút Inline Keyboard trên Telegram, luôn tuân thủ khóa nước `> 15%`).
+   - *An toàn khi thuyết trình:* Nếu `muse2api` chưa bật, Backend tự chuyển mượt sang bộ dự phòng cục bộ (`local-agronomy-fallback`) để không bao giờ bị lỗi khi demo.
+
+---
+
+## 4. Lệnh ChatOps & Ảnh Vision trên Telegram Bot
 
 Sau khi cấu hình `TELEGRAM_BOT_TOKEN` trong `backend/.env` và lưu `Chat ID` trên ứng dụng (gõ `/id` cho Bot để lấy nhanh mã Chat ID):
-- `/status` — Xem nhanh 5 cảm biến, trạng thái Bơm/Đèn/Mái che, chỉ số `VPD` và điểm sức khỏe vườn.
-- `/water 3` — Bật tưới nhanh 3 phút (vẫn kiểm tra khóa an toàn mực nước `> 15%`).
-- `/stop` — Dừng khẩn cấp mọi phiên tưới đang chạy và đưa hệ thống về `AUTO`.
+- **Chat tiếng Việt tự nhiên:** Nhắn trực tiếp (VD: *"Chiều nay nắng quá, tưới mát 3 phút rồi đặt lịch 6h sáng mai"*) → Bot trả lời kèm 2 nút bấm **`✅ Thực thi ngay`** / **`❌ Hủy bỏ`**.
+- **Gửi ảnh chụp lá cây:** Chụp/gửi ảnh vào khung chat Telegram kèm câu hỏi → Backend tự tải ảnh gửi qua `Muse Spark Vision` đối chiếu với 5 cảm biến & `VPD` hiện tại.
+- **Lệnh nhanh:**
+  - `/status` — Xem nhanh 5 cảm biến, trạng thái Bơm/Đèn/Mái che, chỉ số `VPD` và điểm sức khỏe vườn.
+  - `/water 3` — Bật tưới nhanh 3 phút (vẫn kiểm tra khóa an toàn mực nước `> 15%`).
+  - `/stop` — Dừng khẩn cấp mọi phiên tưới đang chạy và đưa hệ thống về `AUTO`.

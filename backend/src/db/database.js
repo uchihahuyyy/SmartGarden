@@ -318,6 +318,35 @@ async function runMigrations(db) {
     CREATE INDEX IF NOT EXISTS idx_audit_created_at
       ON audit_logs(created_at);
 
+    CREATE TABLE IF NOT EXISTS ai_chat_messages (
+      id ${autoId},
+      user_id INTEGER,
+      channel TEXT NOT NULL DEFAULT 'app',
+      role TEXT NOT NULL,
+      content TEXT NOT NULL,
+      actions_json TEXT NOT NULL DEFAULT '[]',
+      model_used TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_ai_messages_user_channel
+      ON ai_chat_messages(user_id, channel, id);
+
+    CREATE TABLE IF NOT EXISTS ai_pending_actions (
+      id ${autoId},
+      token TEXT NOT NULL UNIQUE,
+      user_id INTEGER,
+      channel TEXT NOT NULL DEFAULT 'app',
+      tool_calls_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'pending',
+      result_json TEXT NOT NULL DEFAULT '[]',
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_ai_pending_token
+      ON ai_pending_actions(token);
+
     CREATE TABLE IF NOT EXISTS garden_settings (
       id INTEGER PRIMARY KEY,
       soil_threshold INTEGER NOT NULL DEFAULT 30,

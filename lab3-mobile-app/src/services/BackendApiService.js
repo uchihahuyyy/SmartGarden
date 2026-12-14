@@ -282,7 +282,7 @@ export class BackendApiService {
 
   async _request(
     path,
-    { method = 'GET', body, auth = true, retryOn401 = true } = {}
+    { method = 'GET', body, auth = true, retryOn401 = true, timeoutMs = 8000 } = {}
   ) {
     const headers = {};
     if (body !== undefined) {
@@ -293,7 +293,7 @@ export class BackendApiService {
     }
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     timer.unref?.();
 
     try {
@@ -530,6 +530,52 @@ export class BackendApiService {
     return this._request('/api/v1/settings/test-notify', {
       method: 'POST',
     });
+  }
+
+  // ---------------- AI AGENT COPILOT (MUSE SPARK) ----------------
+  async fetchAiStatus() {
+    return this._request('/api/v1/ai/status');
+  }
+
+  async fetchAiHistory(limit = 30) {
+    return this._request(`/api/v1/ai/history?limit=${limit}`);
+  }
+
+  async clearAiHistory() {
+    return this._request('/api/v1/ai/history', {
+      method: 'DELETE',
+    });
+  }
+
+  async sendAiChat({ message, autoExecute = false, imageBase64 = null }) {
+    return this._request('/api/v1/ai/chat', {
+      method: 'POST',
+      timeoutMs: 30000,
+      body: {
+        message,
+        autoExecute: Boolean(autoExecute),
+        imageBase64: imageBase64 || null,
+      },
+    });
+  }
+
+  async executeAiAction(token) {
+    return this._request(
+      `/api/v1/ai/actions/${encodeURIComponent(token)}/execute`,
+      {
+        method: 'POST',
+        timeoutMs: 15000,
+      }
+    );
+  }
+
+  async cancelAiAction(token) {
+    return this._request(
+      `/api/v1/ai/actions/${encodeURIComponent(token)}/cancel`,
+      {
+        method: 'POST',
+      }
+    );
   }
 }
 

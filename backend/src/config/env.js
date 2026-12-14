@@ -30,6 +30,18 @@ const EnvSchema = z.object({
   SMTP_USER: z.string().optional().default(''),
   SMTP_PASS: z.string().optional().default(''),
   SMTP_FROM: z.string().default('Smart Garden Alert <no-reply@smartgarden.local>'),
+  AI_ENABLED: z
+    .string()
+    .optional()
+    .default('true')
+    .transform((v) => v !== 'false' && v !== '0'),
+  AI_BASE_URL: z.string().default('http://127.0.0.1:18610/v1'),
+  AI_API_KEY: z.string().optional().default(''),
+  AI_MODEL: z.string().default('muse-spark'),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(25000),
+  AI_FALLBACK_BASE_URL: z.string().optional().default(''),
+  AI_FALLBACK_API_KEY: z.string().optional().default(''),
+  AI_FALLBACK_MODEL: z.string().optional().default(''),
 });
 
 export function loadEnv(raw = process.env) {
@@ -75,5 +87,13 @@ export function loadEnv(raw = process.env) {
     smtpUser: parsed.SMTP_USER.trim(),
     smtpPass: parsed.SMTP_PASS,
     smtpFrom: parsed.SMTP_FROM,
+    aiEnabled: parsed.AI_ENABLED,
+    aiBaseUrl: parsed.AI_BASE_URL.trim().replace(/\/+$/, ''),
+    aiApiKey: parsed.AI_API_KEY.trim(),
+    aiModel: parsed.AI_MODEL.trim(),
+    aiTimeoutMs: parsed.AI_TIMEOUT_MS,
+    aiFallbackBaseUrl: parsed.AI_FALLBACK_BASE_URL.trim().replace(/\/+$/, ''),
+    aiFallbackApiKey: parsed.AI_FALLBACK_API_KEY.trim(),
+    aiFallbackModel: parsed.AI_FALLBACK_MODEL.trim(),
   };
 }
