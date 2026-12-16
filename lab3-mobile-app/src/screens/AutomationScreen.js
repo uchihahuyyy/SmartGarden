@@ -287,11 +287,11 @@ export default function AutomationScreen({ navigation }) {
                   color={COLORS.mintBright}
                 />
               </View>
-              <Text style={styles.heroEyebrow}>SMART GARDEN · CLOUD v2.0</Text>
+              <Text style={styles.heroEyebrow}>SMART GARDEN · TỰ ĐỘNG HÓA</Text>
             </View>
             <Text style={styles.heroTitle}>Hẹn giờ &amp; Lịch sử sự kiện</Text>
             <Text style={styles.heroSub}>
-              Tưới thông minh theo dự báo mưa Open-Meteo, đồng bộ SSE &amp; xuất báo cáo Excel CSV
+              Tự hoãn tưới khi sắp mưa, theo dõi đếm ngược tức thì &amp; tải báo cáo Excel
             </Text>
           </View>
 
@@ -306,12 +306,12 @@ export default function AutomationScreen({ navigation }) {
                   />
                 </View>
                 <Text style={styles.emptyTitle}>
-                  Kết nối tài khoản Cloud Backend
+                  Đăng nhập tài khoản để dùng Lịch hẹn
                 </Text>
                 <Text style={styles.emptyDesc}>
-                  Luồng điều khiển MQTT trực tiếp ở tab &quot;Vườn cây&quot; vẫn hoạt
-                  động bình thường. Để dùng hẹn giờ thông minh, tưới nhanh và xuất
-                  báo cáo Excel CSV, vui lòng đăng nhập ở tab &quot;Hệ thống&quot;.
+                  Điều khiển trực tiếp ở tab &quot;Vườn cây&quot; vẫn hoạt động bình
+                  thường. Để hẹn giờ tưới tự động, tưới nhanh và tải báo cáo Excel,
+                  hãy đăng nhập ở tab &quot;Hệ thống&quot;.
                 </Text>
                 <TouchableOpacity
                   style={styles.goAuthBtn}
@@ -337,8 +337,8 @@ export default function AutomationScreen({ navigation }) {
                         Đang chạy: {activeRuns[0].label}
                       </Text>
                       <Text style={styles.activeRunSub}>
-                        Còn lại {formatCountdown(activeRuns[0].remainingSeconds)} · Tự hoàn
-                        trả {activeRuns[0].previousMode}
+                        Còn lại {formatCountdown(activeRuns[0].remainingSeconds)} · Tự về
+                        chế độ {activeRuns[0].previousMode === 'AUTO' ? 'Tự động' : 'Thủ công'}
                       </Text>
                     </View>
                   </View>
@@ -452,7 +452,7 @@ export default function AutomationScreen({ navigation }) {
                       size={15}
                       color={COLORS.primaryDark}
                     />
-                    <Text style={styles.csvBtnText}>Xuất CSV Cảm biến</Text>
+                    <Text style={styles.csvBtnText}>Tải Excel Cảm biến</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -469,7 +469,7 @@ export default function AutomationScreen({ navigation }) {
                       size={15}
                       color={COLORS.primaryDark}
                     />
-                    <Text style={styles.csvBtnText}>Xuất CSV Sự kiện</Text>
+                    <Text style={styles.csvBtnText}>Tải Excel Sự kiện</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -527,7 +527,7 @@ export default function AutomationScreen({ navigation }) {
                         activeTab === 'events' && styles.segmentTabTextActive,
                       ]}
                     >
-                      Sự kiện DB ({events.length})
+                      Lịch sử sự kiện ({events.length})
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -559,7 +559,7 @@ export default function AutomationScreen({ navigation }) {
                         Tạo lịch hẹn tự động thông minh
                       </Text>
                       <Text style={styles.sectionSub}>
-                        Tự kiểm tra nước &gt; 15%, dự báo mưa Open-Meteo và khôi phục
+                        Tự kiểm tra mực nước &gt; 15%, tự hoãn nếu sắp mưa và trả về
                         chế độ Tự động sau khi chạy xong.
                       </Text>
 
@@ -737,7 +737,7 @@ export default function AutomationScreen({ navigation }) {
                                 Hoãn tưới nếu dự báo sắp mưa (≥ 70%)
                               </Text>
                               <Text style={styles.guardHint}>
-                                Tra cứu tự động từ Open-Meteo 3 giờ tới
+                                Tự kiểm tra dự báo thời tiết 3 giờ tới
                               </Text>
                             </View>
                             <Switch

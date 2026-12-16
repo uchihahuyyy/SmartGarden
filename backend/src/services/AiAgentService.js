@@ -269,14 +269,12 @@ export class AiAgentService {
 
   _buildSystemPrompt(context) {
     return [
-      'Bạn là Trợ lý AI Điều phối Vườn Thông Minh (Smart Garden AI Copilot) chạy trên model Muse Spark.',
-      'Luôn trả lời bằng tiếng Việt tự nhiên, ngắn gọn, thân thiện, dựa trên số liệu thực tế từ hệ thống ESP32 bên dưới.',
-      'QUAN TRỌNG: Mọi lệnh bật máy bơm phải tuân thủ khóa an toàn mực nước > 15%. Nếu mực nước <= 15%, hãy cảnh báo người dùng châm nước thay vì hứa hẹn bật bơm thành công.',
-      'Nếu người dùng gửi kèm ảnh chụp lá cây, hãy phân tích triệu chứng trên ảnh kết hợp đối chiếu chéo với nhiệt độ, độ ẩm, VPD hiện tại của vườn và đề xuất hành động cụ thể.',
-      'ĐỊNH DẠNG ĐẦU RA BẮT BUỘC: Luôn trả về đúng 1 khối JSON hợp lệ (không thêm văn bản thừa ngoài JSON):',
-      '{"reply":"<Câu trả lời tiếng Việt chi tiết, dễ hiểu>","actions":[{"tool":"<tên_tool>","args":{...}}]}',
-      'Nếu người dùng chỉ hỏi thăm/kiểm tra thông tin (không yêu cầu tác động thiết bị), để "actions": [].',
-      'Danh sách tool hợp lệ: quick_run_device, stop_active_runs, create_schedule, toggle_schedule, delete_schedule, apply_crop_profile, update_soil_threshold.',
+      'Bạn là chuyên gia nông học tư vấn cho khu vườn thông minh Smart Garden.',
+      'Hãy trả lời bằng tiếng Việt ngắn gọn, tự nhiên, thân thiện và dựa trực tiếp vào số liệu cảm biến thực tế bên dưới (nhiệt độ, độ ẩm không khí, độ ẩm đất, mực nước, ánh sáng, VPD, dự báo mưa 3 giờ).',
+      'Quy tắc an toàn máy bơm: Mực nước phải > 15% mới được bật bơm; nếu mực nước <= 15%, hãy nhắc người dùng châm thêm nước trước khi tưới.',
+      'Nếu người dùng gửi kèm ảnh chụp lá cây, hãy chẩn đoán tình trạng lá trên ảnh kết hợp đối chiếu với nhiệt độ, độ ẩm và VPD hiện tại của vườn.',
+      'Không cần bàn về việc bạn có kết nối trực tiếp tới ESP32 hay không — chỉ tập trung phân tích số liệu vườn và tư vấn/xác nhận phương án chăm sóc cho người dùng.',
+      'Nếu bạn hỗ trợ xuất JSON cấu trúc, có thể trả về: {"reply":"<Câu trả lời tiếng Việt>","actions":[{"tool":"<tên_tool>","args":{...}}]} (nếu không, chỉ cần trả lời tiếng Việt bình thường).',
       'DỮ LIỆU VƯỜN HIỆN TẠI (REALTIME JSON):',
       JSON.stringify(context),
     ].join('\n');
@@ -661,6 +659,28 @@ export class AiAgentService {
     if (gwRes.ok) {
       modelUsed = gwRes.modelUsed;
       parsed = gwRes.parsed;
+      if ((!parsed.actions || parsed.actions.length === 0) && !imageBase64) {
+        const inferred = this._runLocalFallbackAgent(message, context, false);
+        const waterLevel = context?.telemetry?.waterLevel;
+        const safeInferred = inferred.actions.filter((a) => {
+          if (
+            a.tool === 'quick_run_device' &&
+            a.args?.targetDevice === 'PUMP' &&
+            waterLevel !== null &&
+            waterLevel !== undefined &&
+            Number(waterLevel) <= 15
+          ) {
+            return false;
+          }
+          return true;
+        });
+        if (safeInferred.length > 0) {
+          parsed = {
+            reply: parsed.reply,
+            actions: safeInferred,
+          };
+        }
+      }
     } else {
       parsed = this._runLocalFallbackAgent(message, context, Boolean(imageBase64));
     }

@@ -47,7 +47,7 @@ export default function BackendAccountCard() {
     if (res.ok) {
       setFeedback({
         type: 'success',
-        text: `Kết nối Backend thành công (DB: ${res.db}, MQTT Worker: ${res.mqtt}).`,
+        text: `Kết nối máy chủ thành công (Cơ sở dữ liệu & MQTT đều sẵn sàng).`,
       });
     } else {
       setFeedback({
@@ -112,7 +112,7 @@ export default function BackendAccountCard() {
     await backendApiService.logout();
     setFeedback({
       type: 'success',
-      text: 'Đã đăng xuất và thu hồi phiên trên Cloud Backend.',
+      text: 'Đã đăng xuất tài khoản thành công.',
     });
   };
 
@@ -123,9 +123,9 @@ export default function BackendAccountCard() {
           <Ionicons name="cloud-done-outline" size={18} color={COLORS.info} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.cardTitle}>Sidecar Backend &amp; Tài khoản</Text>
+          <Text style={styles.cardTitle}>Máy chủ &amp; Tài khoản</Text>
           <Text style={styles.cardSub}>
-            Lưu lịch sử SQL, hẹn giờ tự động &amp; cảnh báo đa kênh
+            Đăng nhập để dùng Trợ lý AI, hẹn giờ tự động &amp; cảnh báo Telegram
           </Text>
         </View>
         <View
@@ -146,13 +146,13 @@ export default function BackendAccountCard() {
               { color: isOnline ? COLORS.success : COLORS.warning },
             ]}
           >
-            {isOnline ? 'ONLINE' : 'MQTT ONLY'}
+            {isOnline ? 'ĐÃ KẾT NỐI' : 'CHƯA KẾT NỐI'}
           </Text>
         </View>
       </View>
 
       {/* URL Backend */}
-      <Text style={styles.label}>Địa chỉ máy chủ Backend API</Text>
+      <Text style={styles.label}>Địa chỉ máy chủ (Backend)</Text>
       <View style={styles.urlRow}>
         <TextInput
           style={styles.urlInput}
@@ -207,7 +207,7 @@ export default function BackendAccountCard() {
                   },
                 ]}
               >
-                {apiState.user.role.toUpperCase()}
+                {apiState.isAdmin ? 'QUẢN TRỊ (ADMIN)' : 'CHỈ XEM (VIEWER)'}
               </Text>
             </View>
           </View>
@@ -218,7 +218,7 @@ export default function BackendAccountCard() {
             activeOpacity={0.85}
           >
             <Ionicons name="document-text-outline" size={16} color={COLORS.info} />
-            <Text style={styles.docsBtnText}>Mở tài liệu OpenAPI (/api/docs)</Text>
+            <Text style={styles.docsBtnText}>Xem tài liệu API (/api/docs)</Text>
           </TouchableOpacity>
 
           <TouchableOpacity

@@ -23,3 +23,4 @@ yarn-error.*
 .env
 .env*.local
 backend/data/*.sqlite*
+tools/muse2api/

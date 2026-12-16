@@ -141,6 +141,8 @@ export default function ConnectionScreen() {
             onReconnectPress={() => mqttClientService.reconnectNow()}
           />
 
+          <BackendAccountCard />
+
           <View style={[styles.card, SHADOWS.card]}>
             <View style={styles.cardHeader}>
               <View style={styles.cardIconWrap}>
@@ -256,8 +258,6 @@ export default function ConnectionScreen() {
               </TouchableOpacity>
             </View>
           </View>
-
-          <BackendAccountCard />
 
           {/* Terminal Dark Log Card */}
           <View style={[styles.terminalCard, SHADOWS.hero]}>

@@ -72,7 +72,7 @@ export default function AlertChannelsCard() {
     }
     setFeedback({
       type: 'success',
-      text: 'Đã lưu cấu hình cảnh báo lên Cloud Backend.',
+      text: 'Đã lưu cài đặt cảnh báo thành công.',
     });
   };
 
@@ -94,7 +94,7 @@ export default function AlertChannelsCard() {
     } else {
       setFeedback({
         type: 'error',
-        text: 'Chưa có kênh nào gửi thành công (hãy bật kênh và kiểm tra TELEGRAM_BOT_TOKEN / Chat ID trên Server).',
+        text: 'Chưa có kênh nào gửi được (hãy bật kênh và kiểm tra lại Mã nhận tin Telegram / Email).',
       });
     }
   };
@@ -110,9 +110,9 @@ export default function AlertChannelsCard() {
           />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.cardTitle}>Cảnh báo đa kênh 24/7 (Cloud)</Text>
+          <Text style={styles.cardTitle}>Nhận cảnh báo Telegram &amp; Email</Text>
           <Text style={styles.cardSub}>
-            Tự báo về Telegram / Email khi cạn nước ≤ 15% hoặc mất điện ESP32
+            Tự báo tin nhắn khi bồn cạn nước ≤ 15% hoặc thiết bị mất kết nối
           </Text>
         </View>
       </View>
@@ -125,8 +125,8 @@ export default function AlertChannelsCard() {
             color={COLORS.info}
           />
           <Text style={styles.noticeText}>
-            Đăng nhập tài khoản Admin ở tab &quot;Hệ thống&quot; để cấu hình nhận tin
-            nhắn cảnh báo Telegram / Email từ Backend.
+            Đăng nhập tài khoản quản trị ở tab &quot;Hệ thống&quot; để bật nhận cảnh
+            báo tự động qua Telegram / Email.
           </Text>
         </View>
       ) : (
@@ -134,11 +134,11 @@ export default function AlertChannelsCard() {
           <View style={styles.channelBox}>
             <View style={styles.switchRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.channelTitle}>Telegram Bot Alert</Text>
+                <Text style={styles.channelTitle}>Cảnh báo qua Telegram</Text>
                 <Text style={styles.channelHint}>
                   {hasBotToken
-                    ? 'Server đã cấu hình sẵn Bot Token'
-                    : 'Cần đặt TELEGRAM_BOT_TOKEN trong backend/.env'}
+                    ? 'Bot Telegram đã kết nối sẵn trên máy chủ'
+                    : 'Chưa cấu hình Bot Telegram trên máy chủ'}
                 </Text>
               </View>
               <Switch
@@ -163,9 +163,9 @@ export default function AlertChannelsCard() {
           <View style={styles.channelBox}>
             <View style={styles.switchRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.channelTitle}>Email SMTP Alert</Text>
+                <Text style={styles.channelTitle}>Cảnh báo qua Email</Text>
                 <Text style={styles.channelHint}>
-                  Gửi thư cảnh báo khẩn cấp tới hộp thư cá nhân
+                  Gửi email cảnh báo khẩn cấp tới hộp thư của bạn
                 </Text>
               </View>
               <Switch
@@ -190,7 +190,7 @@ export default function AlertChannelsCard() {
           </View>
 
           <Text style={styles.cooldownLabel}>
-            Thời gian nghỉ chống lặp tin nhắn (Cooldown)
+            Khoảng nghỉ giữa 2 lần báo (tránh gửi lặp liên tục)
           </Text>
           <View style={styles.cooldownRow}>
             {COOLDOWN_PRESETS.map((min) => {
@@ -253,7 +253,7 @@ export default function AlertChannelsCard() {
             </View>
           ) : (
             <Text style={styles.viewerHint}>
-              Tài khoản VIEWER chỉ có quyền xem cấu hình cảnh báo.
+              Tài khoản người xem chỉ xem được, không có quyền thay đổi mục này.
             </Text>
           )}
 

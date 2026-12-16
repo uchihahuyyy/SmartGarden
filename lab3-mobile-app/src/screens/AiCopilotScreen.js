@@ -114,7 +114,7 @@ export default function AiCopilotScreen({ navigation }) {
     setSending(false);
 
     if (!res.ok) {
-      setErrorMsg(res.error || 'Không thể gửi tin nhắn tới AI Copilot.');
+      setErrorMsg(res.error || 'Không thể gửi tin nhắn tới Trợ lý AI.');
       return;
     }
 
@@ -191,6 +191,17 @@ export default function AiCopilotScreen({ navigation }) {
     }
   };
 
+  const handleKeyPress = (e) => {
+    if (
+      Platform.OS === 'web' &&
+      e?.nativeEvent?.key === 'Enter' &&
+      !e?.nativeEvent?.shiftKey
+    ) {
+      e.preventDefault?.();
+      handleSend(null);
+    }
+  };
+
   const isMuseOnline = aiStatus?.mode === 'muse2api';
 
   return (
@@ -200,7 +211,7 @@ export default function AiCopilotScreen({ navigation }) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.pageWrap}>
-          {/* Canopy Header */}
+          {/* Compact Canopy Header */}
           <View style={[styles.heroHeader, SHADOWS.hero]}>
             <View style={styles.heroDecorCircle} />
             <View style={styles.heroTopRow}>
@@ -208,11 +219,16 @@ export default function AiCopilotScreen({ navigation }) {
                 <View style={styles.brandIconWrap}>
                   <Ionicons
                     name="sparkles"
-                    size={13}
+                    size={15}
                     color={COLORS.mintBright}
                   />
                 </View>
-                <Text style={styles.heroEyebrow}>MUSE SPARK · AI AGENT</Text>
+                <View>
+                  <Text style={styles.heroTitle}>Trợ lý AI</Text>
+                  <Text style={styles.heroSub}>
+                    Điều khiển &amp; tư vấn chăm sóc vườn
+                  </Text>
+                </View>
               </View>
 
               {apiState.isAuthenticated ? (
@@ -236,7 +252,7 @@ export default function AiCopilotScreen({ navigation }) {
                       ]}
                     />
                     <Text style={styles.gatewayBadgeText}>
-                      {isMuseOnline ? 'muse2api' : 'Dự phòng'}
+                      {isMuseOnline ? 'AI Sẵn sàng' : 'Dự phòng'}
                     </Text>
                   </View>
 
@@ -256,10 +272,6 @@ export default function AiCopilotScreen({ navigation }) {
                 </View>
               ) : null}
             </View>
-            <Text style={styles.heroTitle}>Trợ lý AI điều phối vườn</Text>
-            <Text style={styles.heroSub}>
-              Ra lệnh tiếng Việt tự nhiên để tưới cây, đặt lịch, đổi giống cây &amp; phân tích sự cố
-            </Text>
           </View>
 
           {!apiState.isAuthenticated ? (
@@ -273,12 +285,12 @@ export default function AiCopilotScreen({ navigation }) {
                   />
                 </View>
                 <Text style={styles.emptyTitle}>
-                  Đăng nhập để dùng Trợ lý AI Muse Spark
+                  Đăng nhập để dùng Trợ lý AI
                 </Text>
                 <Text style={styles.emptyDesc}>
-                  Trợ lý AI chạy qua Sidecar Backend có phân quyền Admin và bảo vệ
-                  khóa nước an toàn ≤ 15%. Hãy đăng nhập tài khoản Cloud ở tab
-                  &quot;Hệ thống&quot; để bắt đầu trò chuyện.
+                  Hãy đăng nhập tài khoản ở tab &quot;Hệ thống&quot; để trò chuyện với
+                  Trợ lý AI và ra lệnh điều khiển vườn an toàn (luôn khóa bơm khi
+                  mực nước ≤ 15%).
                 </Text>
                 <TouchableOpacity
                   style={styles.goAuthBtn}
@@ -287,7 +299,7 @@ export default function AiCopilotScreen({ navigation }) {
                 >
                   <Ionicons name="log-in-outline" size={17} color="#FFFFFF" />
                   <Text style={styles.goAuthBtnText}>
-                    Đi tới Đăng nhập Cloud
+                    Đi tới Đăng nhập
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -300,13 +312,13 @@ export default function AiCopilotScreen({ navigation }) {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.modeTitle}>
                       {autoExecute
-                        ? 'Chế độ: Tự động thực thi ngay'
-                        : 'Chế độ: Đề xuất thẻ xác nhận (An toàn)'}
+                        ? 'Tự động thực hiện lệnh ngay'
+                        : 'Hỏi xác nhận trước khi thực hiện (An toàn)'}
                     </Text>
                     <Text style={styles.modeSub}>
                       {autoExecute
                         ? 'AI chạy thẳng lệnh hợp lệ (vẫn khóa bơm khi nước ≤ 15%)'
-                        : 'AI hiện thẻ Action Card để bạn bấm duyệt trước khi chạy'}
+                        : 'AI hiện nút để bạn xem và bấm đồng ý trước khi bật thiết bị'}
                     </Text>
                   </View>
                   <Switch
@@ -360,12 +372,12 @@ export default function AiCopilotScreen({ navigation }) {
                       color={COLORS.primary}
                     />
                     <Text style={styles.welcomeTitle}>
-                      Xin chào! Mình là Smart Garden AI Copilot
+                      Xin chào! Mình là Trợ lý AI Smart Garden
                     </Text>
                     <Text style={styles.welcomeSub}>
                       Bạn có thể chạm nhanh một trong 3 gợi ý phía trên hoặc nhập
                       câu lệnh tiếng Việt bất kỳ (ví dụ: &quot;Đặt lịch 6h sáng
-                      tưới 5 phút&quot;, &quot;Tình trạng VPD hôm nay thế nào?&quot;).
+                      tưới 5 phút&quot;, &quot;Độ ẩm và thời tiết hôm nay thế nào?&quot;).
                     </Text>
                   </View>
                 ) : (
@@ -388,8 +400,8 @@ export default function AiCopilotScreen({ navigation }) {
                           {!isUser && msg.modelUsed ? (
                             <Text style={styles.modelTag}>
                               {msg.modelUsed === 'local-agronomy-fallback'
-                                ? 'AI Dự phòng cục bộ'
-                                : `Muse Spark (${msg.modelUsed})`}
+                                ? 'Trợ lý dự phòng'
+                                : 'Trợ lý AI (Muse Spark)'}
                             </Text>
                           ) : null}
                           <Text
@@ -421,7 +433,7 @@ export default function AiCopilotScreen({ navigation }) {
                     <View style={[styles.bubble, styles.bubbleAi, styles.typingRow]}>
                       <ActivityIndicator size="small" color={COLORS.primary} />
                       <Text style={styles.typingText}>
-                        Muse Spark đang phân tích cảm biến &amp; lập kế hoạch...
+                        Trợ lý AI đang phân tích cảm biến...
                       </Text>
                     </View>
                   </View>
@@ -445,7 +457,8 @@ export default function AiCopilotScreen({ navigation }) {
                   style={styles.composerInput}
                   value={inputText}
                   onChangeText={setInputText}
-                  placeholder="Nhắn lệnh tiếng Việt điều khiển vườn..."
+                  onKeyPress={handleKeyPress}
+                  placeholder="Nhắn lệnh tiếng Việt (Enter để gửi)..."
                   placeholderTextColor={COLORS.textMuted}
                   multiline
                   maxLength={500}
@@ -489,9 +502,10 @@ const styles = StyleSheet.create({
   },
   heroHeader: {
     backgroundColor: COLORS.canopy,
-    borderRadius: RADIUS.xl,
-    padding: SPACING.md,
-    marginBottom: SPACING.sm,
+    borderRadius: RADIUS.lg,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 11,
+    marginBottom: SPACING.xs + 2,
     overflow: 'hidden',
     position: 'relative',
     borderWidth: 1,
@@ -501,27 +515,28 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -35,
     top: -35,
-    width: 130,
-    height: 130,
-    borderRadius: 65,
+    width: 110,
+    height: 110,
+    borderRadius: 55,
     backgroundColor: 'rgba(110, 231, 183, 0.09)',
   },
   heroTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 4,
+    gap: 8,
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 9,
+    flex: 1,
   },
   brandIconWrap: {
-    width: 22,
-    height: 22,
-    borderRadius: 7,
-    backgroundColor: 'rgba(110, 231, 183, 0.14)',
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: 'rgba(110, 231, 183, 0.16)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -569,15 +584,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroTitle: {
-    fontSize: 20,
+    fontSize: 16.5,
     fontWeight: '800',
     color: COLORS.textOnDark,
   },
   heroSub: {
-    fontSize: 12,
+    fontSize: 11.5,
     color: COLORS.textOnDarkMuted,
-    marginTop: 3,
-    lineHeight: 17,
+    marginTop: 1,
+    lineHeight: 15,
   },
   card: {
     backgroundColor: COLORS.surface,

@@ -550,7 +550,7 @@ export class BackendApiService {
   async sendAiChat({ message, autoExecute = false, imageBase64 = null }) {
     return this._request('/api/v1/ai/chat', {
       method: 'POST',
-      timeoutMs: 30000,
+      timeoutMs: 65000,
       body: {
         message,
         autoExecute: Boolean(autoExecute),

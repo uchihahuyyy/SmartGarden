@@ -105,9 +105,9 @@ export default function AgronomyAdvisorCard({ onThresholdApplied }) {
           <Ionicons name="sparkles-outline" size={18} color={COLORS.primary} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.cardTitle}>Trợ lý Nông học &amp; Hồ sơ cây</Text>
+          <Text style={styles.cardTitle}>Tư vấn chăm sóc &amp; Hồ sơ cây</Text>
           <Text style={styles.cardSub}>
-            Phân tích chỉ số VPD, dự báo mưa Open-Meteo &amp; gợi ý ngưỡng chuẩn
+            Đánh giá sức khỏe vườn, độ hanh khô không khí (VPD) &amp; gợi ý ngưỡng tưới chuẩn
           </Text>
         </View>
         <TouchableOpacity
@@ -135,7 +135,7 @@ export default function AgronomyAdvisorCard({ onThresholdApplied }) {
         </View>
 
         <View style={styles.metricBox}>
-          <Text style={styles.metricLabel}>Chỉ số VPD</Text>
+          <Text style={styles.metricLabel}>Độ hanh khô (VPD)</Text>
           <Text style={[styles.metricValue, { color: COLORS.info }]}>
             {vpdVal} kPa
           </Text>
@@ -165,7 +165,7 @@ export default function AgronomyAdvisorCard({ onThresholdApplied }) {
           >
             {rainProb}%
           </Text>
-          <Text style={styles.metricHint}>Open-Meteo</Text>
+          <Text style={styles.metricHint}>Dự báo thời tiết</Text>
         </View>
       </View>
 
